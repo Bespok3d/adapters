@@ -21,10 +21,11 @@ export const MOONRAKER_INCLUDE: Bespok3dInclude = { pattern: 'bespok3d/moonraker
 // SAVE_CONFIG block klipper owns at the tail of the file (anything below that marker is klipper's
 // to rewrite, so an include placed under it is lost the next time the printer saves).
 //
-// The blank line above the include is WRITTEN, never added to what is already there. Taking the
-// line out leaves its blank line behind, so a version that just prefixed another one grew the
-// user's config by one empty line every time bespok3d was switched off and back on, until the
-// include sat a screenful of blank space down the file.
+// The blank line above the include is WRITTEN, never added to what is already there. The jinni's
+// removal takes that blank line out with the include, but older removals left it behind, so a
+// version that just prefixed another one grew the user's config by one empty line every time
+// bespok3d was switched off and back on, until the include sat a screenful of blank space down the
+// file.
 export function bespok3dIncludeCommand(cfgPath: string, include: Bespok3dInclude): string {
   return `grep -q '${include.pattern}' ${cfgPath} 2>/dev/null || python3 -c "
 content = open('${cfgPath}').read()
