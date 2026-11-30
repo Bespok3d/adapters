@@ -8,7 +8,7 @@ plain line when one crashes. A task that finishes its job ends quietly.
 """
 import asyncio
 import logging
-from collections.abc import Coroutine
+from types import CoroutineType
 from typing import Any
 
 TASK_STOPPED = "The printer's %s stopped, and it stays off until the jinni restarts."
@@ -26,7 +26,9 @@ def _report_stopped_task(task: asyncio.Task[None]) -> None:
     logger.error(TASK_STOPPED, task.get_name(), exc_info=task.exception())
 
 
-def _start_background_task(background_task: Coroutine[Any, Any, None]) -> asyncio.Task[None]:
+# The concrete coroutine type, not the Coroutine ABC: only it declares `__qualname__` to the type
+# checker. Quoted, because Python 3.11 (the printer's runtime) cannot subscript it at def time.
+def _start_background_task(background_task: "CoroutineType[Any, Any, None]") -> asyncio.Task[None]:
     task = asyncio.create_task(background_task, name=background_task.__qualname__)
     task.add_done_callback(_report_stopped_task)
     return task
