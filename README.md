@@ -5,6 +5,8 @@
 ![runtime](https://img.shields.io/badge/runtime-Python%20and%20TypeScript-informational)
 ![stock firmware](https://img.shields.io/badge/stock%20firmware-no%20flashing-brightgreen)
 
+[Website](https://bespok3d.app/) · [Docs](https://bespok3d.app/docs/) · [Release announcements](https://bespok3d.app/docs/releases/)
+
 Bespok3d is a printer-agnostic plugin manager for Klipper printers that runs on stock firmware, with
 no custom-firmware flashing. An adapter is how Bespok3d learns to speak to one printer. It teaches the
 desktop app how to discover and enroll that printer, and it carries the device knowledge the
