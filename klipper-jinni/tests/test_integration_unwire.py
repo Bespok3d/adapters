@@ -139,6 +139,52 @@ def test_switching_off_and_back_on_never_grows_the_config(tmp_path: Path) -> Non
     assert "\n\n\n" not in moonraker_cfg.read_text()
 
 
+_STOCK_PRINTER_CFG = (
+    "[printer]\nfoo: 1\n\n#*# <---------------------- SAVE_CONFIG\n#*# [bed_mesh]\n"
+)
+_STOCK_MOONRAKER_CONF = "[server]\nport: 7125\n"
+
+
+def test_switching_off_gives_the_stock_configs_back_byte_for_byte(tmp_path: Path) -> None:
+    """Taking the include out takes the blank line written above it too.
+
+    Removal used to drop only the include, so a printer switched off or stripped of Bespok3d kept
+    one empty line above SAVE_CONFIG in printer.cfg and one at the end of moonraker.conf.
+    """
+    printer_cfg = tmp_path / "printer.cfg"
+    moonraker_cfg = tmp_path / "moonraker.conf"
+    printer_cfg.write_text(_STOCK_PRINTER_CFG)
+    moonraker_cfg.write_text(_STOCK_MOONRAKER_CONF)
+    jinni = _Jinni({"PRINTER_CFG": str(printer_cfg), "MOONRAKER_CFG": str(moonraker_cfg)})
+    jinni.restore_bespok3d_includes()
+
+    jinni.remove_bespok3d_includes()
+
+    assert printer_cfg.read_text() == _STOCK_PRINTER_CFG
+    assert moonraker_cfg.read_text() == _STOCK_MOONRAKER_CONF
+
+
+def test_removal_keeps_a_config_line_written_right_above_the_include(tmp_path: Path) -> None:
+    """Only an empty line goes with the include: a setting the user put directly above it stays."""
+    printer_cfg = tmp_path / "printer.cfg"
+    printer_cfg.write_text("[printer]\nfoo: 1\n[include bespok3d/klipper/*.cfg]\n[extra]\n")
+    jinni = _Jinni({"PRINTER_CFG": str(printer_cfg)})
+
+    jinni.remove_bespok3d_includes()
+
+    assert printer_cfg.read_text() == "[printer]\nfoo: 1\n[extra]\n"
+
+
+def test_removal_drops_only_the_one_blank_line_above_the_include(tmp_path: Path) -> None:
+    """A wider gap the user left above the include loses one line, the one the writer adds."""
+    printer_cfg = tmp_path / "printer.cfg"
+    printer_cfg.write_text("[printer]\n\n\n[include bespok3d/klipper/*.cfg]\n[extra]\n")
+    jinni = _Jinni({"PRINTER_CFG": str(printer_cfg)})
+
+    jinni.remove_bespok3d_includes()
+
+    assert printer_cfg.read_text() == "[printer]\n\n[extra]\n"
+
 class _JinniWithFirmwareCopies(_Jinni):
     """A device whose firmware puts its own copy of each config back over the live one on boot."""
 

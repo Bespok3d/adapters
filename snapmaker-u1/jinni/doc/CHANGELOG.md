@@ -56,6 +56,10 @@ When Klipper had stopped, the printer waited about 25 seconds before saying so, 
 It now says so at once, and while Klipper is still starting it checks every second, so a plugin
 that stops Klipper is switched off within seconds.
 
+Switching Bespok3d off, or removing it from the printer, left an empty line in the printer's own
+settings files, where Bespok3d had added itself: one in printer.cfg and one at the end of
+moonraker.conf. That empty line now goes too, so the files go back to how they were.
+
 ## 0.1.11
 
 Nothing changes on the printer. This release is what lets the store show what each version of the

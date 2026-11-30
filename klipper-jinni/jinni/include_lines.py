@@ -37,10 +37,30 @@ WIRED_CONFIGS = (
 
 
 def remove_include_lines(cfg_path: Path, pattern: str) -> None:
+    """Take our include line out, together with the one blank line written above it.
+
+    Both writers (`ensure_include_line` here and the client's enrollment command) always put
+    exactly one empty line above the include, so taking that line too gives a stock config back
+    byte for byte. Removing only the include left an empty line behind in every config it was ever
+    in. What this cannot give back is a gap the writer reshaped at enrollment: it trims whatever
+    blank lines sat where the include goes and writes one of its own, so a config that had none
+    there, or several, does not come back with exactly that.
+    """
     if not cfg_path.exists():
         return
-    kept = [line for line in cfg_path.read_text().splitlines(keepends=True) if pattern not in line]
+    kept: list[str] = []
+    for line in cfg_path.read_text().splitlines(keepends=True):
+        _keep_unless_include(kept, line, pattern)
     cfg_path.write_text("".join(kept))
+
+
+def _keep_unless_include(kept: list[str], line: str, pattern: str) -> None:
+    """Keep a config line, or drop an include line and the blank line its writer put above it."""
+    if pattern not in line:
+        kept.append(line)
+        return
+    if kept and not kept[-1].strip():
+        kept.pop()
 
 
 def ensure_include_line(cfg_path: Path, pattern: str, include_line: str) -> None:
@@ -49,10 +69,10 @@ def ensure_include_line(cfg_path: Path, pattern: str, include_line: str) -> None
     Anything below that marker is klipper's to rewrite, so an include placed under it is lost the
     next time the printer saves. Idempotent: a config that already includes us is left alone.
 
-    The blank line above the include is written, never added to what is already there. Taking the
-    line out leaves its surrounding blank line behind, so a version that just prefixed another one
-    grew the user's config by one empty line on every switch off and back on, and the include ended
-    up pushed down a screenful of blank space.
+    The blank line above the include is written, never added to what is already there. Removal
+    takes that blank line out with the include, but older removals left it behind, so a version
+    that just prefixed another one grew the user's config by one empty line on every switch off and
+    back on, and the include ended up pushed down a screenful of blank space.
     """
     if not cfg_path.exists():
         return
