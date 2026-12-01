@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+Switching Bespok3d off, or removing it from the printer, left an empty line in the printer's own
+settings files, where Bespok3d had added itself: one in printer.cfg, one in printer_v2.cfg on the
+newer mainboard, and one at the end of moonraker.conf. That empty line now goes too, so the files
+go back to how they were.
+
 ## 0.2.0
 
 When the screen wakes up black and only a restart brings it back, the printer now notices and says
@@ -55,10 +62,6 @@ instead of looking only at the last file in the error.
 When Klipper had stopped, the printer waited about 25 seconds before saying so, at every check.
 It now says so at once, and while Klipper is still starting it checks every second, so a plugin
 that stops Klipper is switched off within seconds.
-
-Switching Bespok3d off, or removing it from the printer, left an empty line in the printer's own
-settings files, where Bespok3d had added itself: one in printer.cfg and one at the end of
-moonraker.conf. That empty line now goes too, so the files go back to how they were.
 
 ## 0.1.11
 
