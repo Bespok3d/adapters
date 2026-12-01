@@ -64,6 +64,66 @@ def test_prune_config_dir_removes_dir_when_only_our_links(tmp_path: Path) -> Non
     assert not (tmp_path / "config" / "bespok3d").exists()
 
 
+
+def _enrolled_config_dir(tmp_path: Path) -> tuple[_Jinni, Path]:
+    """The config dir as enrollment leaves it, with one plugin's link and its data in it."""
+    config_dir = tmp_path / "config" / "bespok3d"
+    for include_dir in ("klipper", "moonraker"):
+        (config_dir / include_dir).mkdir(parents=True)
+        (config_dir / include_dir / "main.cfg").touch()
+    plugin_cfg = tmp_path / "userdata" / "rfid.cfg"
+    plugin_cfg.parent.mkdir(parents=True)
+    plugin_cfg.write_text("[bespok3d_rfid]\n")
+    (config_dir / "klipper" / "rfid.cfg").symlink_to(plugin_cfg)
+    (config_dir / "data").mkdir()
+    (config_dir / "data" / "rfid_data.json").write_text("{}")
+    jinni = _Jinni({"BESPOK3D_KLIPPER": str(config_dir / "klipper"),
+                    "BESPOK3D_MOONRAKER": str(config_dir / "moonraker")})
+    return jinni, config_dir
+
+
+def test_prune_takes_back_the_empty_placeholders_enrollment_made(tmp_path: Path) -> None:
+    """The empty main.cfg in each include dir is ours, not the user's: removal used to leave both
+    behind (Formnext teardown, 2026-11-10), and plugin data still stays."""
+    jinni, config_dir = _enrolled_config_dir(tmp_path)
+
+    jinni.prune_bespok3d_config_dir()
+
+    assert sorted(path.name for path in config_dir.iterdir()) == ["data"]
+    assert (config_dir / "data" / "rfid_data.json").read_text() == "{}"
+
+
+def test_prune_keeps_a_main_cfg_somebody_wrote_in(tmp_path: Path) -> None:
+    jinni, config_dir = _enrolled_config_dir(tmp_path)
+    (config_dir / "klipper" / "main.cfg").write_text("[gcode_macro MINE]\n")
+
+    jinni.prune_bespok3d_config_dir()
+
+    assert (config_dir / "klipper" / "main.cfg").read_text() == "[gcode_macro MINE]\n"
+    assert not (config_dir / "moonraker").exists()
+
+
+def test_removing_the_config_dir_takes_data_and_user_files_too(tmp_path: Path) -> None:
+    """The user's choice to remove settings and data: nothing of the dir stays, and a file a link
+    in it pointed at is left alone."""
+    jinni, config_dir = _enrolled_config_dir(tmp_path)
+    (config_dir / "klipper" / "my-overrides.cfg").write_text("user stuff")
+
+    jinni.remove_bespok3d_config_dir()
+
+    assert not config_dir.exists()
+    assert (tmp_path / "userdata" / "rfid.cfg").read_text() == "[bespok3d_rfid]\n"
+
+
+def test_removing_the_config_dir_leaves_a_dir_of_another_name_alone(tmp_path: Path) -> None:
+    include_dir = tmp_path / "config" / "elsewhere" / "klipper"
+    include_dir.mkdir(parents=True)
+    (include_dir / "printer-own.cfg").write_text("keep")
+
+    _Jinni({"BESPOK3D_KLIPPER": str(include_dir)}).remove_bespok3d_config_dir()
+
+    assert (include_dir / "printer-own.cfg").read_text() == "keep"
+
 def test_prune_dead_config_links_removes_only_broken_links(tmp_path: Path) -> None:
     config_dir = tmp_path / "moonraker"
     config_dir.mkdir()
