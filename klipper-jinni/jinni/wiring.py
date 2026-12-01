@@ -17,6 +17,7 @@ from pathlib import Path
 from protocol import ActionResult
 
 from . import stale_dentry
+from .compiled_python import remove_compiled_module
 from .reversion_record import WIRING_RECORD, merge_record, reversion
 
 _SYMLINK_ORIG_DIR = "symlink_orig"
@@ -82,13 +83,20 @@ def _wire_one(source: Path, destination: Path, backup_root: Path) -> tuple[Actio
 
 
 def _unwire_one(destination: Path, backup_root: Path) -> ActionResult:
+    """Drop our symlink, then either put the stock original back or, when there was none, remove
+    the bytecode Python wrote for our module. With an original put back, the cache entry under
+    that name is the firmware module's again: Python sees it was built from other source and
+    rebuilds it on the next import, so it is left alone."""
     backup = _backup_path(backup_root, destination)
     try:
-        if destination.is_symlink():
+        was_our_link = destination.is_symlink()
+        if was_our_link:
             destination.unlink()
         if backup.exists() and not destination.exists():
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(backup), str(destination))
+        if was_our_link and not destination.exists():
+            remove_compiled_module(destination)
     except OSError as exc:
         return ActionResult(ok=False, output=str(exc))
     return ActionResult(ok=True, output="")
