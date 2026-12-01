@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+Nothing changes on the U1. The printer half now tells Bespok3d where the printer's start-up scripts
+go, so Bespok3d can also run plugins on printers that start their services another way.
+
 ## 0.2.0
 
 When the screen wakes up black and only a restart brings it back, the printer now notices and says
