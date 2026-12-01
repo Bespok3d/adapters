@@ -78,6 +78,9 @@ _KLIPPER_PLACEMENTS = {
     "moonraker-config": "$BESPOK3D_MOONRAKER/{name}",
     "klipper-extra": "$KLIPPER_EXTRAS/{name}",
     "moonraker-component": "$MOONRAKER_COMPONENTS/{name}",
+    # Under Moonraker's config root, so Fluidd and Mainsail read a printer's UI modules through
+    # the same Moonraker connection, address and login they use for everything else.
+    "ui-module": "$BESPOK3D_MOONRAKER/ui-modules/{name}",
 }
 _KLIPPER_INSTRUMENTS = {
     "klipper-source": "$KLIPPER_SRC/{name}",

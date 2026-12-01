@@ -156,6 +156,13 @@ def test_klipper_jinni_resolves_klipper_placement_classes() -> None:
     )
 
 
+def test_klipper_jinni_places_ui_modules_where_moonraker_serves_them() -> None:
+    assert (
+        _KlipperTestJinni().placement_destination("ui-module", "u1-tools.mjs")
+        == "$BESPOK3D_MOONRAKER/ui-modules/u1-tools.mjs"
+    )
+
+
 def test_klipper_jinni_resolves_bespok3d_placement_via_the_base_tier() -> None:
     assert _KlipperTestJinni().placement_destination("system-bin", "curl") == "$BESPOK3D/bin/curl"
 
