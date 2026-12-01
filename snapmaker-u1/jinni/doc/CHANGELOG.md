@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+Removing a plugin that adds its own code to Klipper or Moonraker left a small compiled copy of that
+code behind in the printer's own Klipper or Moonraker folders. It did nothing, since the code it
+came from was gone, but those folders should be left as they shipped. Removing the plugin now
+takes that copy away too.
+
+Removing Bespok3d left its settings folder in the printer's config folder, with two empty files
+Bespok3d had made there. Those two files now go, and the folder too when nothing else is in it.
+Plugin data and your own config files there stay, unless you choose to remove settings and data
+along with Bespok3d: the printer can now take the whole folder away, once the app and the
+printer's Bespok3d service offer that choice.
+
 ## 0.2.0
 
 When the screen wakes up black and only a restart brings it back, the printer now notices and says

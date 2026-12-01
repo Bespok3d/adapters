@@ -8,7 +8,9 @@ the jinni's actuation. These guard the stock-original backup/restore contract an
 reversion record the off-host escape hatch replays.
 """
 import errno
+import importlib.util
 import json
+import py_compile
 from pathlib import Path
 
 from jinni import stale_dentry
@@ -151,3 +153,54 @@ def test_wire_does_not_drop_the_dentry_cache_for_an_ordinary_failure(tmp_path: P
 
     assert drops == []
     assert not outcomes[0].ok
+
+
+def _wire_a_module_and_import_it(tmp_path: Path, stock_tree: Path) -> tuple[Path, Path]:
+    """A plugin's Klipper extra placed by symlink, then imported once, the way Klipper loads it:
+    the bytecode lands in the stock tree's own cache dir, beside the link."""
+    plugin_dir = tmp_path / "plugin"
+    source = plugin_dir / "files" / "print_hooks.py"
+    source.parent.mkdir(parents=True)
+    source.write_text("HOOKED = True\n")
+    destination = stock_tree / "print_hooks.py"
+    _wire(plugin_dir, source, destination)
+    py_compile.compile(str(destination), cfile=importlib.util.cache_from_source(str(destination)))
+    return plugin_dir, destination
+
+
+def test_unwire_removes_the_bytecode_python_wrote_for_our_module(tmp_path: Path) -> None:
+    """Uninstalling a plugin that symlinked a .py into the stock Klipper or Moonraker tree left its
+    __pycache__ .pyc there (seen with pushraker on a U1, 2026-11-28)."""
+    stock_tree = tmp_path / "klippy" / "extras"
+    stock_tree.mkdir(parents=True)
+    stock_bytecode = stock_tree / "__pycache__" / "heaters.cpython-311.pyc"
+    plugin_dir, destination = _wire_a_module_and_import_it(tmp_path, stock_tree)
+    stock_bytecode.write_bytes(b"stock")
+
+    outcomes = Wiring().unwire(str(plugin_dir), [str(destination)])
+
+    assert outcomes[0].ok, outcomes[0].output
+    left_in_cache = [path.name for path in (stock_tree / "__pycache__").iterdir()]
+    assert left_in_cache == [stock_bytecode.name]
+
+
+def test_unwire_removes_a_cache_dir_only_our_bytecode_was_in(tmp_path: Path) -> None:
+    stock_tree = tmp_path / "moonraker" / "components"
+    stock_tree.mkdir(parents=True)
+    plugin_dir, destination = _wire_a_module_and_import_it(tmp_path, stock_tree)
+
+    Wiring().unwire(str(plugin_dir), [str(destination)])
+
+    assert list(stock_tree.iterdir()) == []
+
+
+def test_unwire_leaves_the_cache_alone_when_a_stock_original_comes_back(tmp_path: Path) -> None:
+    stock_tree = tmp_path / "klippy" / "extras"
+    stock_tree.mkdir(parents=True)
+    (stock_tree / "print_hooks.py").write_text("STOCK = True\n")
+    plugin_dir, destination = _wire_a_module_and_import_it(tmp_path, stock_tree)
+
+    Wiring().unwire(str(plugin_dir), [str(destination)])
+
+    assert destination.read_text() == "STOCK = True\n"
+    assert Path(importlib.util.cache_from_source(str(destination))).exists()
