@@ -6,6 +6,8 @@
 The daemon still names only a tier; these four answers are the only place a boot entry's name, its
 registration path and the words that drive it are decided.
 """
+import pytest
+
 from jinni import KLIPPER_PATH_KEYS, KlipperPrinterJinni
 from jinni.services_systemd import SystemdServices
 
@@ -112,3 +114,8 @@ def test_a_systemd_jinni_answers_with_unit_paths_not_the_sysv_default() -> None:
     carries the SysV answer."""
     placement = _SystemdJinni().service_status("zerotier", "service")
     assert placement["destination"] == "/etc/systemd/system/bespok3d-zerotier.service"
+
+
+def test_an_unknown_tier_is_refused_not_registered_as_a_service() -> None:
+    with pytest.raises(KeyError):
+        services.service_status("zerotier", "timer")

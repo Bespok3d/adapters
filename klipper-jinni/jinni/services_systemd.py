@@ -20,8 +20,16 @@ freshly registered unit is otherwise invisible to systemd until reloaded.
 """
 from typing import Any
 
+from .services import Services
+
 SERVICE_UNIT_DIR = "/etc/systemd/system"
 MODULE_LOAD_DIR = "/etc/modules-load.d"
+
+# An unknown tier raises here rather than landing anywhere: the tier is the daemon's whole intent.
+TIER_PLACEMENTS = {
+    "kernel-module": (MODULE_LOAD_DIR, "conf"),
+    "service": (SERVICE_UNIT_DIR, "service"),
+}
 
 # Kept in code, not a sibling file: the adapter package ships only the jinni's `.py` files.
 _SERVICE_UNIT_TEMPLATE = """\
@@ -47,36 +55,19 @@ def _in_kernel_name(name: str) -> str:
     return name.replace("-", "_")
 
 
-class SystemdServices:
+class SystemdServices(Services):
+    """Registration and deregistration are the SysV shapes inherited from `Services`; only where an
+    entry lives and the words that drive it differ."""
+
     def service_status(self, name: str, tier: str) -> dict[str, str]:
         """Where the boot entry for one plugin entry lives before and after registration: the name
         it takes, the path it is written to inside the plugin, and the path that registers it."""
-        if tier == "kernel-module":
-            script = f"bespok3d-{name}.conf"
-            return {
-                "script": script,
-                "source": f"etc/modules-load.d/{script}",
-                "destination": f"{MODULE_LOAD_DIR}/{script}",
-            }
-        script = f"bespok3d-{name}.service"
+        unit_dir, suffix = TIER_PLACEMENTS[tier]
+        script = f"bespok3d-{name}.{suffix}"
         return {
             "script": script,
-            "source": f"etc/systemd/system/{script}",
-            "destination": f"{SERVICE_UNIT_DIR}/{script}",
-        }
-
-    def service_register(self, name: str, tier: str) -> dict[str, str]:
-        """The link that makes the boot entry take effect, as a from/to the daemon hands to
-        `wire`."""
-        placement = self.service_status(name, tier)
-        return {"from": placement["source"], "to": placement["destination"]}
-
-    def service_deregister(self, name: str, tier: str) -> dict[str, str]:
-        """Undoing a registration: the command that stops what is running now, and the registration
-        to drop so it does not come back at boot."""
-        return {
-            "stop": self.service_control(name, tier, "stop"),
-            "registration": self.service_status(name, tier)["destination"],
+            "source": f"{unit_dir.lstrip('/')}/{script}",
+            "destination": f"{unit_dir}/{script}",
         }
 
     def service_control(self, name: str, tier: str, action: str) -> str:
