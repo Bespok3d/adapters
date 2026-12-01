@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+Removing a plugin that adds its own code to Klipper or Moonraker left a small compiled copy of that
+code behind in the printer's own Klipper or Moonraker folders. It did nothing, since the code it
+came from was gone, but those folders should be left as they shipped. Removing the plugin now
+takes that copy away too.
+
 ## 0.2.0
 
 When the screen wakes up black and only a restart brings it back, the printer now notices and says
@@ -55,11 +62,6 @@ instead of looking only at the last file in the error.
 When Klipper had stopped, the printer waited about 25 seconds before saying so, at every check.
 It now says so at once, and while Klipper is still starting it checks every second, so a plugin
 that stops Klipper is switched off within seconds.
-
-Removing a plugin that adds its own code to Klipper or Moonraker left a small compiled copy of that
-code behind in the printer's own Klipper or Moonraker folders. It did nothing, since the code it
-came from was gone, but those folders should be left as they shipped. Removing the plugin now
-takes that copy away too.
 
 ## 0.1.11
 
