@@ -65,7 +65,7 @@ def test_paths_expose_site_packages_and_service_logs() -> None:
 
 def test_capability_flags_advertise_the_u1_supported_mechanisms() -> None:
     assert SnapmakerU1Jinni().capability_flags() == {
-        "overlay", "managed-service", "lmd-control", "kernel-modules"
+        "overlay", "managed-service", "lmd-control", "kernel-modules", "ui-modules"
     }
 
 

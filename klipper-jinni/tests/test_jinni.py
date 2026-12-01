@@ -179,6 +179,13 @@ def test_base_jinni_resolves_the_kernel_module_placement_class() -> None:
     )
 
 
+def test_base_jinni_resolves_the_ui_module_placement_class() -> None:
+    assert (
+        _GenericTestJinni().placement_destination("ui-module", "u1-tools.mjs")
+        == "$BESPOK3D/ui-modules/u1-tools.mjs"
+    )
+
+
 def test_base_jinni_renders_no_kernel_module_script() -> None:
     with pytest.raises(NotImplementedError, match="kernel-module"):
         _GenericTestJinni().render_module_script(

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+A plugin can now add a small module to the printer's web interface. The printer says it can take
+these modules, and each one has its own place on the printer.
+
 ## 0.2.0
 
 When the screen wakes up black and only a restart brings it back, the printer now notices and says

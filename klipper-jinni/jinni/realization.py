@@ -23,6 +23,7 @@ _BESPOK3D_PLACEMENTS = {
     "system-bin": "$BESPOK3D/bin/{name}",
     "web-location": "$BESPOK3D/etc/nginx/locations/{name}",
     "kernel-module": "$BESPOK3D/lib/modules/{name}",
+    "ui-module": "$BESPOK3D/ui-modules/{name}",
 }
 
 
