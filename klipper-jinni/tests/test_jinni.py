@@ -158,8 +158,8 @@ def test_klipper_jinni_resolves_klipper_placement_classes() -> None:
 
 def test_klipper_jinni_places_ui_modules_where_moonraker_serves_them() -> None:
     assert (
-        _KlipperTestJinni().placement_destination("ui-module", "u1-tools.mjs")
-        == "$BESPOK3D_MOONRAKER/ui-modules/u1-tools.mjs"
+        _KlipperTestJinni().placement_destination("ui-module", "spools-and-tools.mjs")
+        == "$BESPOK3D_MOONRAKER/ui-modules/spools-and-tools.mjs"
     )
 
 
@@ -188,8 +188,8 @@ def test_base_jinni_resolves_the_kernel_module_placement_class() -> None:
 
 def test_base_jinni_resolves_the_ui_module_placement_class() -> None:
     assert (
-        _GenericTestJinni().placement_destination("ui-module", "u1-tools.mjs")
-        == "$BESPOK3D/ui-modules/u1-tools.mjs"
+        _GenericTestJinni().placement_destination("ui-module", "spools-and-tools.mjs")
+        == "$BESPOK3D/ui-modules/spools-and-tools.mjs"
     )
 
 

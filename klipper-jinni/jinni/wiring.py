@@ -11,7 +11,9 @@ daemon. Each wiring records its reversion (jinni/reversion_record.py) for the es
 These calls are the actuation queue's work: the service serializes them so two ops never wire at
 once, while reads stay concurrent (jinni/service.py).
 """
+import os
 import shutil
+import stat
 from pathlib import Path
 
 from protocol import ActionResult
@@ -20,6 +22,7 @@ from . import stale_dentry
 from .reversion_record import WIRING_RECORD, merge_record, reversion
 
 _SYMLINK_ORIG_DIR = "symlink_orig"
+_READ_AND_ENTER_BITS = 0o755
 
 
 def _backup_path(backup_root: Path, destination: Path) -> Path:
@@ -54,8 +57,35 @@ def _displace_existing_destination(destination: Path, backup: Path) -> None:
     shutil.move(str(destination), str(backup))
 
 
+def _missing_folders(folder: Path) -> list[Path]:
+    """The folders on the way to `folder` that do not exist yet, outermost first."""
+    return [ancestor for ancestor in reversed([folder, *folder.parents]) if not ancestor.exists()]
+
+
+def _make_folder_like_its_parent(folder: Path) -> None:
+    """A folder that cannot take its parent's owner and mode is removed again, so the next wiring
+    still sees it missing instead of passing through a root-only folder. Only the read and enter
+    bits are copied: a writable parent must not make the jinni's folders writable to everyone."""
+    parent_status = folder.parent.stat()
+    folder.mkdir()
+    try:
+        os.chown(folder, parent_status.st_uid, parent_status.st_gid)
+        folder.chmod(stat.S_IMODE(parent_status.st_mode) & _READ_AND_ENTER_BITS)
+    except OSError:
+        folder.rmdir()
+        raise
+
+
+def _make_folders_like_their_parent(folder: Path) -> None:
+    """Make the missing folders on the way to `folder`, each owned like the folder it sits in. The
+    jinni runs as root with a private umask, while the services that read the destinations do not:
+    Moonraker runs as lava, and a root-only folder hides every file in it."""
+    for missing_folder in _missing_folders(folder):
+        _make_folder_like_its_parent(missing_folder)
+
+
 def _place_symlink(source: Path, destination: Path, backup: Path) -> dict[str, str]:
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    _make_folders_like_their_parent(destination.parent)
     _displace_existing_destination(destination, backup)
     destination.symlink_to(source)
     return reversion(destination, backup)
@@ -87,7 +117,7 @@ def _unwire_one(destination: Path, backup_root: Path) -> ActionResult:
         if destination.is_symlink():
             destination.unlink()
         if backup.exists() and not destination.exists():
-            destination.parent.mkdir(parents=True, exist_ok=True)
+            _make_folders_like_their_parent(destination.parent)
             shutil.move(str(backup), str(destination))
     except OSError as exc:
         return ActionResult(ok=False, output=str(exc))

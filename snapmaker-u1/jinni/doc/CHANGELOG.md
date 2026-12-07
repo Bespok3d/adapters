@@ -8,6 +8,10 @@ these modules, and each one has its own place on the printer.
 Nothing changes on the U1. The printer half now tells Bespok3d where the printer's start-up scripts
 go, so Bespok3d can also run plugins on printers that start their services another way.
 
+When a plugin puts a file in a folder that does not exist yet, the printer now gives each new folder
+the same owner as the folder it sits in. Before, the new folders belonged to root only, so Moonraker
+could not see the plugin's files in them.
+
 ## 0.2.0
 
 When the screen wakes up black and only a restart brings it back, the printer now notices and says
