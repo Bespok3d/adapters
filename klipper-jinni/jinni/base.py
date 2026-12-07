@@ -2,9 +2,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The base Jinni tier: a generic linux box, composed from the concern facets.
 
-The jinni interface spans four concerns, one facet module each: the filesystem `layout` contract,
-the install-intent `realization` (placement / restart / service scripts), the reported target
-`facts`, and the live `probing` (reachability, print state, the permission gate). This tier wires
+The jinni interface spans five concerns, one facet module each: the filesystem `layout` contract,
+the install-intent `realization` (placement / restart / service scripts), the init system's own
+`services` (where a boot script is registered and how it is driven), the reported target `facts`,
+and the live `probing` (reachability, print state, the permission gate). This tier wires
 them together (so the daemon talks to one flat object), guarantees the core path variables by
 construction, and assembles the reports the daemon relays. It makes no klipper assumptions; the
 klipper tier (`jinni/klipper.py`) overrides the facets that talk to Klipper/Moonraker.
@@ -23,12 +24,13 @@ from .oom_probe import OomProbe
 from .probing import Probing
 from .realization import Realization
 from .reboot_needs import RebootNeeds
+from .services import Services
 from .wiring import Wiring
 
 
 class Jinni(
-    Layout, Realization, Actuation, Wiring, DeviceFiles, Integration, Facts, Probing, OomProbe,
-    RebootNeeds, ABC,
+    Layout, Realization, Services, Actuation, Wiring, DeviceFiles, Integration, Facts, Probing,
+    OomProbe, RebootNeeds, ABC,
 ):
     id: str = "generic"
 

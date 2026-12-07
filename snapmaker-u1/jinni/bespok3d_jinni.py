@@ -8,7 +8,7 @@ overrides only the genuinely U1-specific facts and service vocabulary. The logic
 would otherwise mix in live in their own modules next to this one: wifi self-heal (wifi_watchdog),
 the boot check of the screen's Wi-Fi (screen_wifi), service-script rendering (service_scripts), and
 failure diagnosis (device_health). This class is the composition root: it declares the device's
-facts and wires those concerns to the contract methods.
+facts and wires those concerns to the contract methods. Boot scripts keep the base SysV answer.
 """
 import json
 import subprocess
