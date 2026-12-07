@@ -27,20 +27,24 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          submodules: false
           persist-credentials: false
       - name: Check selected jinni tag
         env:
           RELEASE_TAG: ${{ inputs.prospective-tag || github.ref_name }}
         run: sh scripts/tag_version_guard.sh "$RELEASE_TAG"
-      - name: Fetch shared-tooling submodule
-        run: git submodule update --init --recursive
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      # The signing key is in scope in this job, so the install runs no package lifecycle scripts:
+      # only the lockfile-pinned files land, and nothing executes until the gate calls it.
+      - name: Install the shared gate helpers
+        run: npm ci --ignore-scripts
       - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - name: Shared tooling gate
         run: |
-          . lib_bespok3d/tooling/gate-lib.sh
+          . "$(npx --no-install b3d-tooling-path)/gate-lib.sh"
           em_dash_check .
           workflow_pinning_check .
           shellcheck_repo .
@@ -55,7 +59,7 @@ jobs:
         env:
           B3D_DAEMON_DIR: ${{ github.workspace }}/daemon
         run: |
-          . lib_bespok3d/tooling/gate-lib.sh
+          . "$(npx --no-install b3d-tooling-path)/gate-lib.sh"
           b3d_python_tools
           run_check "pytest (jinni)" pytest_in_dir "$(pwd)" snapmaker-u1/jinni/tests
           gate_summary

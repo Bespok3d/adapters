@@ -20,7 +20,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          submodules: false
           persist-credentials: false
 
       - name: Stage the jinni as a plugin source dir
