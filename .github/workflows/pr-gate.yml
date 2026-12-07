@@ -30,7 +30,7 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           submodules: false
           persist-credentials: false
@@ -38,9 +38,9 @@ jobs:
       - name: Fetch the shared-tooling submodule
         run: git submodule update --init --recursive
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
 
       - name: Shared tooling (em-dash, workflow-pinning, shellcheck)
         run: |
@@ -50,14 +50,14 @@ jobs:
           shellcheck_repo .
           gate_summary
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
       # The jinni imports the daemon's protocol package, which is a workspace sibling and not a
       # dependency this repo can install. Fetched after the scans above so they never walk it, and
       # pinned to a commit so a push to the daemon cannot change what this gate executes.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Bespok3d/daemon
           ref: bb45ed7e88220c91ed67e154ca882ae581df5cb4

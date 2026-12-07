@@ -24,7 +24,7 @@ jobs:
       actions: read
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           submodules: false
@@ -35,7 +35,7 @@ jobs:
         run: sh scripts/tag_version_guard.sh "$RELEASE_TAG"
       - name: Fetch shared-tooling submodule
         run: git submodule update --init --recursive
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - name: Shared tooling gate
@@ -45,7 +45,7 @@ jobs:
           workflow_pinning_check .
           shellcheck_repo .
           gate_summary
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Bespok3d/daemon
           ref: bb45ed7e88220c91ed67e154ca882ae581df5cb4
