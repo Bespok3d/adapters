@@ -1,0 +1,36 @@
+{
+  "name": "snapmaker-u1",
+  "kind": "adapter",
+  "title": "Snapmaker U1",
+  "version": "1.2.0-pre",
+  "description": "Teaches Bespok3d the Snapmaker U1 on its stock firmware: how to set Bespok3d up on the printer over SSH, keep it running across reboots and firmware updates, and take it off again. Carries the printer-side process that gives the daemon the U1's device knowledge, with the shared klipper runtime it extends, so a printer needs only this one package.",
+  "tagline": "Bespok3d on a stock Snapmaker U1.",
+  "category": "system",
+  "channel": "stable",
+  "printer_specific": true,
+  "changelog": "doc/CHANGELOG.md",
+  "published_at": "2026-08-10",
+  "updated_at": "2026-12-10",
+  "source": "https://github.com/Bespok3d/adapters",
+  "publisher": "PLACEHOLDER",
+  "provides": [],
+  "require": [],
+  "conflicts": [],
+  "requires": {
+    "capabilities": [
+      "snapmaker-u1"
+    ],
+    "variables": []
+  },
+  "permissions": [],
+  "install": {
+    "service": [],
+    "restart": [],
+    "place": []
+  },
+  "endpoints": [],
+  "conflict_resolutions": [],
+  "min_daemon_version": "0.12.22",
+  "min_app_version": "0.7.8",
+  "files": []
+}

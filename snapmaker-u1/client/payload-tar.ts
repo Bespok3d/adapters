@@ -23,8 +23,10 @@ const OWNER_NAME_OFFSET = 265
 const GROUP_NAME_OFFSET = 297
 const PREFIX_OFFSET = 345
 
+const textEncoder = new TextEncoder()
+
 // Two empty blocks close the archive. A stream cut before them reads as cut, not as complete.
-export const TAR_END = Buffer.alloc(BLOCK_SIZE * 2)
+export const TAR_END = new Uint8Array(BLOCK_SIZE * 2)
 
 interface SplitPath {
   name: string
@@ -33,7 +35,7 @@ interface SplitPath {
 
 // A path over 100 bytes goes in two fields, split at a slash: the wheel paths come close to it.
 function splitPath(payloadPath: string): SplitPath {
-  if (Buffer.byteLength(payloadPath) <= NAME_FIELD_SIZE) return { name: payloadPath, prefix: '' }
+  if (textEncoder.encode(payloadPath).length <= NAME_FIELD_SIZE) return { name: payloadPath, prefix: '' }
   const splitAt = payloadPath.indexOf('/', payloadPath.length - NAME_FIELD_SIZE - 1)
   if (splitAt <= 0 || splitAt > PREFIX_FIELD_SIZE) throw new Error(`path too long for a tar header: ${payloadPath}`)
 
@@ -44,7 +46,7 @@ function octalField(value: number, fieldSize: number): string {
   return value.toString(8).padStart(fieldSize - 1, '0')
 }
 
-function headerChecksum(header: Buffer): string {
+function headerChecksum(header: Uint8Array): string {
   const byteSum = [...header].reduce((sum, headerByte) => sum + headerByte, 0)
 
   return `${octalField(byteSum, CHECKSUM_FIELD_SIZE - 1)}\0 `
@@ -52,31 +54,45 @@ function headerChecksum(header: Buffer): string {
 
 // The modification time is the time of sending, never a fixed one: python trusts a cached .pyc whose
 // source keeps its size and mtime, so a fixed time would let an edit of the same length run the old code.
-function fileHeader(payloadPath: string, size: number, sentAt: number): Buffer {
-  const header = Buffer.alloc(BLOCK_SIZE)
+function fileHeader(payloadPath: string, size: number, sentAt: number): Uint8Array {
+  const header = new Uint8Array(BLOCK_SIZE)
   const { name, prefix } = splitPath(payloadPath)
-  header.write(name, 0)
-  header.write(octalField(FILE_MODE, 8), MODE_OFFSET)
-  header.write(octalField(0, 8), OWNER_OFFSET)
-  header.write(octalField(0, 8), GROUP_OFFSET)
-  header.write(octalField(size, 12), SIZE_OFFSET)
-  header.write(octalField(sentAt, 12), MTIME_OFFSET)
-  header.write(' '.repeat(CHECKSUM_FIELD_SIZE), CHECKSUM_OFFSET)
-  header.write(REGULAR_FILE, TYPE_OFFSET)
-  header.write('ustar\u000000', MAGIC_OFFSET)
-  header.write('root', OWNER_NAME_OFFSET)
-  header.write('root', GROUP_NAME_OFFSET)
-  header.write(prefix, PREFIX_OFFSET)
-  header.write(headerChecksum(header), CHECKSUM_OFFSET)
+  header.set(textEncoder.encode(name), 0)
+  header.set(textEncoder.encode(octalField(FILE_MODE, 8)), MODE_OFFSET)
+  header.set(textEncoder.encode(octalField(0, 8)), OWNER_OFFSET)
+  header.set(textEncoder.encode(octalField(0, 8)), GROUP_OFFSET)
+  header.set(textEncoder.encode(octalField(size, 12)), SIZE_OFFSET)
+  header.set(textEncoder.encode(octalField(sentAt, 12)), MTIME_OFFSET)
+  header.set(textEncoder.encode(' '.repeat(CHECKSUM_FIELD_SIZE)), CHECKSUM_OFFSET)
+  header.set(textEncoder.encode(REGULAR_FILE), TYPE_OFFSET)
+  header.set(textEncoder.encode('ustar\u000000'), MAGIC_OFFSET)
+  header.set(textEncoder.encode('root'), OWNER_NAME_OFFSET)
+  header.set(textEncoder.encode('root'), GROUP_NAME_OFFSET)
+  header.set(textEncoder.encode(prefix), PREFIX_OFFSET)
+  header.set(textEncoder.encode(headerChecksum(header)), CHECKSUM_OFFSET)
 
   return header
 }
 
-function blockPadding(size: number): Buffer {
-  return Buffer.alloc((BLOCK_SIZE - (size % BLOCK_SIZE)) % BLOCK_SIZE)
+function blockPadding(size: number): Uint8Array {
+  return new Uint8Array((BLOCK_SIZE - (size % BLOCK_SIZE)) % BLOCK_SIZE)
+}
+
+// Where each piece starts in the joined array, and last the joined length.
+function pieceOffsets(pieces: readonly Uint8Array[]): number[] {
+  return pieces.reduce((offsets, piece, index) => [...offsets, offsets[index] + piece.length], [0])
+}
+
+// The archive's pieces laid end to end in one array: the printer link takes the whole input at once.
+export function joinedBytes(pieces: readonly Uint8Array[]): Uint8Array {
+  const offsets = pieceOffsets(pieces)
+  const joined = new Uint8Array(offsets[pieces.length])
+  pieces.forEach((piece, index) => joined.set(piece, offsets[index]))
+
+  return joined
 }
 
 // One file as it sits in the archive: its header, its bytes, and the padding to a whole block.
-export function tarFileEntry(payloadPath: string, fileBytes: Buffer, sentAt: number): Buffer {
-  return Buffer.concat([fileHeader(payloadPath, fileBytes.length, sentAt), fileBytes, blockPadding(fileBytes.length)])
+export function tarFileEntry(payloadPath: string, fileBytes: Uint8Array, sentAt: number): Uint8Array {
+  return joinedBytes([fileHeader(payloadPath, fileBytes.length, sentAt), fileBytes, blockPadding(fileBytes.length)])
 }

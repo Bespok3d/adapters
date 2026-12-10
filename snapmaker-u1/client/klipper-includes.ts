@@ -3,7 +3,7 @@
 // The one place that writes a bespok3d include line into the printer's own klipper and moonraker
 // config. Enrollment does it once and switching bespok3d back on does it again, so both go through
 // here; the jinni owns the same edit on the device side, for the times there is a daemon to ask.
-import type { SshSession } from '@adapter-sdk'
+import type { AdapterPrinter } from '@adapter-sdk'
 
 import { PATHS } from './paths'
 
@@ -48,12 +48,12 @@ export function bespok3dIncludeIfPresentCommand(cfgPath: string, include: Bespok
 // also keeps its own copy of each config under /home/lava/origin_printer_data, and its boot
 // (S48setup-lava-env) puts that copy back over a live config that differs, so a line written only
 // into the live config is gone after the next boot. Each copy gets the same line.
-export async function writeBespok3dIncludes(ssh: SshSession): Promise<void> {
-  await ssh.exec(bespok3dIncludeCommand(PATHS.PRINTER_CFG, KLIPPER_INCLUDE))
-  await ssh.exec(bespok3dIncludeCommand(PATHS.MOONRAKER_CFG, MOONRAKER_INCLUDE))
-  await ssh.exec(newerMainboardIncludesCommand())
-  await ssh.exec(bespok3dIncludeIfPresentCommand(PATHS.PRINTER_CFG_ORIGIN, KLIPPER_INCLUDE))
-  await ssh.exec(bespok3dIncludeIfPresentCommand(PATHS.MOONRAKER_CFG_ORIGIN, MOONRAKER_INCLUDE))
+export async function writeBespok3dIncludes(printer: AdapterPrinter): Promise<void> {
+  await printer.exec(bespok3dIncludeCommand(PATHS.PRINTER_CFG, KLIPPER_INCLUDE))
+  await printer.exec(bespok3dIncludeCommand(PATHS.MOONRAKER_CFG, MOONRAKER_INCLUDE))
+  await printer.exec(newerMainboardIncludesCommand())
+  await printer.exec(bespok3dIncludeIfPresentCommand(PATHS.PRINTER_CFG_ORIGIN, KLIPPER_INCLUDE))
+  await printer.exec(bespok3dIncludeIfPresentCommand(PATHS.MOONRAKER_CFG_ORIGIN, MOONRAKER_INCLUDE))
 }
 
 // The firmware copy of printer_v2.cfg is wired only when the live one exists, the same rule the

@@ -11,11 +11,11 @@ name: pr-gate
 #
 # This gate runs the shared tooling plus the snapmaker-u1 jinni's own pytest suite, not each adapter's
 # full scripts/check.sh. Those scripts are coupled to the whole workspace: klipper-jinni drives the daemon
-# core over a socket, and snapmaker-u1's client half type-checks, lints and tests against the app's
-# @adapter-sdk with the app's node toolchain. Neither the app nor a running daemon is on a single-repo
-# runner, so the coupled suite cannot run here yet (Stage 2 finding F2). Making check.sh CI-self-contained
-# (build the app) is a separate effort; this gate delivers the shared-tooling and jinni-test reach in the
-# meantime and is honestly green rather than a forced pass.
+# core over a socket, and snapmaker-u1's client half is written against the adapter SDK in lib_bespok3d,
+# which its check.sh reaches as a workspace sibling. A single-repo runner has neither, so the coupled
+# suite cannot run here yet; this gate delivers the shared-tooling and jinni-test reach in the meantime.
+# The jinni suite stages the adapter package, which bundles the client, so it needs the client's node
+# toolchain installed first.
 #
 # This is a check-only run: it never builds, packs, signs or publishes, so no signing key is in scope.
 # It holds no secret at all, which is what lets a pull request from a fork pass it. The PR-time pack proof
@@ -63,6 +63,9 @@ jobs:
           ref: bb45ed7e88220c91ed67e154ca882ae581df5cb4
           path: daemon
           persist-credentials: false
+
+      - name: Client toolchain (the jinni suite stages the adapter package)
+        run: npm ci --prefix snapmaker-u1
 
       - name: Jinni tests (snapmaker-u1)
         env:

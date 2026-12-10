@@ -1,54 +1,34 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { createHash } from 'node:crypto'
 import { posix } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-import type { BundledPackage, EnrollContext } from '@adapter-sdk'
-
-vi.mock('electron', () => ({
-  app: { isPackaged: false, getAppPath: () => fileURLToPath(new URL('../../../../Bespok3d-desktop', import.meta.url)) },
-}))
-
-const openedPackages = vi.hoisted(() => ({
-  open: (async () => { throw new Error('no package stubbed') }) as (packageName: string) => Promise<BundledPackage>,
-}))
-
-// The daemon and the jinni both come through the SDK's machinery door, because the app can offer a
-// published one newer than the copy it ships with, and a daemon release can need a newer jinni.
-vi.mock('@adapter-sdk', async () => ({
-  ...(await import('../fake-sdk')),
-  openSystemPackage: (packageName: string) => openedPackages.open(packageName),
-}))
 
 import { stepDeployDaemon, stepRefreshDaemonVenv } from './daemon-install'
-import { DAEMON_PAYLOAD, fakePackage, JINNI_PAYLOAD, packagedManifest } from '../fake-packages'
-import type { PackageRelease } from '../fake-packages'
-import { fakePrinter } from '../fake-printer'
-import type { FakePrinter } from '../fake-printer'
+import { adapterManifest, DAEMON_PAYLOAD, daemonManifest, JINNI_PAYLOAD } from '../testing/fake-packages'
+import type { PackageRelease } from '../testing/fake-packages'
+import { fakePrinter, forgetSentSoFar } from '../testing/fake-printer'
+import type { FakePrinter } from '../testing/fake-printer'
+import { stepContext } from '../testing/step-context'
 import { ADAPTER_JINNI_PACKAGE, DAEMON_PACKAGE } from '../packages'
 import { BESPOK3D, DAEMON_BASE } from '../paths'
-import { sha256Of } from '../payload-hashes'
 import type { DistributionState } from '../venv-record'
 
 // The daemon's autostart script travels on its own, to the autostart directory; the rest goes in the stream.
 const STREAMED_DAEMON_PAYLOAD = DAEMON_PAYLOAD.filter((payloadPath) => payloadPath !== 's10bespok3d-daemon')
 
 // An update compares the printer's files with the signed package and sends only what differs.
-const updateEnroll = { sendChangedFilesOnly: true } as EnrollContext
+const updateEnroll = stepContext({ sendChangedFilesOnly: true })
+const fullSend = stepContext()
 
-function releaseDaemon(daemonRelease: PackageRelease): void {
-  openedPackages.open = async (packageName: string) => fakePackage(packageName, packageName === DAEMON_PACKAGE ? daemonRelease : {})
+function releaseDaemon(printer: FakePrinter, daemonRelease: PackageRelease): void {
+  printer.daemonRelease = daemonRelease
 }
 
 async function enrolledPrinter(printerFiles: Record<string, string> = {}): Promise<FakePrinter> {
-  releaseDaemon({})
   const printer = fakePrinter(printerFiles)
-  await stepDeployDaemon(printer.ssh, {} as EnrollContext)
-  printer.commands.length = 0
-  printer.streams.length = 0
-  printer.uploads.length = 0
+  await stepDeployDaemon(printer.sdk, fullSend)
+  forgetSentSoFar(printer)
 
   return printer
 }
@@ -82,7 +62,7 @@ describe('stepDeployDaemon as an update', () => {
   it('sends no file and skips pip when the printer already holds every file', async () => {
     const printer = await enrolledPrinter()
 
-    await stepDeployDaemon(printer.ssh, updateEnroll)
+    await stepDeployDaemon(printer.sdk, updateEnroll)
 
     expect(printer.streams).toEqual([])
     expect(printer.uploads).toEqual([expect.stringContaining('s10bespok3d-daemon'), DAEMON_MANIFEST, JINNI_MANIFEST])
@@ -91,12 +71,12 @@ describe('stepDeployDaemon as an update', () => {
 
   it('sends the changed file in one stream with the signed bytes, and removes the file the package dropped', async () => {
     const printer = await enrolledPrinter({ [`${DAEMON_BASE}/data/state.json`]: '{}' })
-    releaseDaemon({ edited: { 'core/state.py': 'state, edited' }, dropped: ['core/legacy.py'] })
+    releaseDaemon(printer, { edited: { 'core/state.py': 'state, edited' }, dropped: ['core/legacy.py'] })
 
-    await stepDeployDaemon(printer.ssh, updateEnroll)
+    await stepDeployDaemon(printer.sdk, updateEnroll)
 
     expect(printer.streams).toEqual([['core/state.py']])
-    expect(sha256Of(printer.files.get(`${DAEMON_BASE}/core/state.py`)!)).toBe(sha256Of(Buffer.from('state, edited')))
+    expect(printer.files.get(`${DAEMON_BASE}/core/state.py`)?.toString()).toBe('state, edited')
     expect(printer.files.has(`${DAEMON_BASE}/core/legacy.py`)).toBe(false)
     expect(printer.files.has(`${DAEMON_BASE}/data/state.json`)).toBe(true)
     expect(pipRuns(printer)).toEqual([])
@@ -105,9 +85,9 @@ describe('stepDeployDaemon as an update', () => {
   // The wheel keeps its name and version, so pip would skip it as already installed unless forced.
   it('installs a wheel rebuilt at the same version over the package from the old one', async () => {
     const printer = await enrolledPrinter()
-    releaseDaemon({ edited: { 'wheels/fastapi-0.115.0-py3-none-any.whl': 'a newer wheel' } })
+    releaseDaemon(printer, { edited: { 'wheels/fastapi-0.115.0-py3-none-any.whl': 'a newer wheel' } })
 
-    await stepDeployDaemon(printer.ssh, updateEnroll)
+    await stepDeployDaemon(printer.sdk, updateEnroll)
 
     expect(printer.streams).toEqual([['wheels/fastapi-0.115.0-py3-none-any.whl']])
     expect(pipRuns(printer)).toHaveLength(1)
@@ -118,17 +98,17 @@ describe('stepDeployDaemon as an update', () => {
   it('skips pip on a full send when the venv already holds these wheels', async () => {
     const printer = await enrolledPrinter()
 
-    await stepDeployDaemon(printer.ssh, {} as EnrollContext)
+    await stepDeployDaemon(printer.sdk, fullSend)
 
     expect(pipRuns(printer)).toEqual([])
   })
 
   it('falls back to sending every file when the printer cannot list its hashes', async () => {
     const printer = await enrolledPrinter()
-    releaseDaemon({ edited: { 'core/state.py': 'state, edited' } })
+    releaseDaemon(printer, { edited: { 'core/state.py': 'state, edited' } })
     printer.failingCommand = /sha256sum/
 
-    await stepDeployDaemon(printer.ssh, updateEnroll)
+    await stepDeployDaemon(printer.sdk, updateEnroll)
 
     expect(printer.streams.map((stream) => stream.length)).toEqual([STREAMED_DAEMON_PAYLOAD.length + JINNI_PAYLOAD.length])
   })
@@ -137,9 +117,9 @@ describe('stepDeployDaemon as an update', () => {
 describe('stepDeployDaemon as an update that only drops a file', () => {
   it('removes the file the package dropped when no file changed', async () => {
     const printer = await enrolledPrinter()
-    releaseDaemon({ dropped: ['core/legacy.py'] })
+    releaseDaemon(printer, { dropped: ['core/legacy.py'] })
 
-    await stepDeployDaemon(printer.ssh, updateEnroll)
+    await stepDeployDaemon(printer.sdk, updateEnroll)
 
     expect(printer.streams).toEqual([])
     expect(printer.files.has(`${DAEMON_BASE}/core/legacy.py`)).toBe(false)
@@ -154,27 +134,27 @@ describe('stepDeployDaemon as an update rebuilt at the same version', () => {
 
   it("keeps the rebuild's signed manifest", async () => {
     const printer = await enrolledPrinter()
-    releaseDaemon(rebuild)
+    releaseDaemon(printer, rebuild)
 
-    await stepDeployDaemon(printer.ssh, updateEnroll)
+    await stepDeployDaemon(printer.sdk, updateEnroll)
 
-    expect(printer.files.get(DAEMON_MANIFEST)?.toString()).toBe(packagedManifest(DAEMON_PACKAGE, 'daemon rebuilt'))
-    expect(printer.files.get(JINNI_MANIFEST)?.toString()).toBe(packagedManifest(ADAPTER_JINNI_PACKAGE))
+    expect(printer.files.get(DAEMON_MANIFEST)?.toString()).toBe(daemonManifest(rebuild))
+    expect(printer.files.get(JINNI_MANIFEST)?.toString()).toBe(adapterManifest())
   })
 
   it("leaves the replaced daemon's manifest when cut short after the files, and the rerun keeps the rebuild's", async () => {
     const printer = await enrolledPrinter()
-    releaseDaemon(rebuild)
+    releaseDaemon(printer, rebuild)
     printer.cutPoint = /^mkdir -p '[^']*\/manifests'$/
-    await expect(stepDeployDaemon(printer.ssh, updateEnroll)).rejects.toThrow('connection lost')
+    await expect(stepDeployDaemon(printer.sdk, updateEnroll)).rejects.toThrow('connection lost')
     printer.connectionLost = false
 
     expect(printer.files.get(`${DAEMON_BASE}/core/state.py`)?.toString()).toBe('state, rebuilt')
-    expect(printer.files.get(DAEMON_MANIFEST)?.toString()).toBe(packagedManifest(DAEMON_PACKAGE))
+    expect(printer.files.get(DAEMON_MANIFEST)?.toString()).toBe(daemonManifest())
 
-    await stepDeployDaemon(printer.ssh, updateEnroll)
+    await stepDeployDaemon(printer.sdk, updateEnroll)
 
-    expect(printer.files.get(DAEMON_MANIFEST)?.toString()).toBe(packagedManifest(DAEMON_PACKAGE, 'daemon rebuilt'))
+    expect(printer.files.get(DAEMON_MANIFEST)?.toString()).toBe(daemonManifest(rebuild))
   })
 })
 
@@ -184,12 +164,12 @@ describe('stepDeployDaemon as an update cut off part way', () => {
 
   async function cutThenRerun(cutPoint: RegExp): Promise<FakePrinter> {
     const printer = await enrolledPrinter()
-    releaseDaemon(release)
+    releaseDaemon(printer, release)
     printer.cutPoint = cutPoint
-    await expect(stepDeployDaemon(printer.ssh, updateEnroll)).rejects.toThrow('connection lost')
+    await expect(stepDeployDaemon(printer.sdk, updateEnroll)).rejects.toThrow('connection lost')
     printer.connectionLost = false
     printer.commands.length = 0
-    await stepDeployDaemon(printer.ssh, updateEnroll)
+    await stepDeployDaemon(printer.sdk, updateEnroll)
 
     return printer
   }
@@ -227,9 +207,9 @@ describe('stepDeployDaemon swapping a wheel, cut off part way', () => {
   // The fake printer cannot cut a command half run; ignoring HUP is what keeps a real one from it.
   it('removes the old wheel in the command that copies the new one, which a lost connection does not stop', async () => {
     const printer = await enrolledPrinter()
-    releaseDaemon(wheelSwap)
+    releaseDaemon(printer, wheelSwap)
 
-    await stepDeployDaemon(printer.ssh, updateEnroll)
+    await stepDeployDaemon(printer.sdk, updateEnroll)
 
     expect(printer.commands).toContainEqual(expect.stringMatching(/^trap '' HUP; .* && cp -a .* && rm -f '[^']*fastapi-0\.115\.0[^']*' && rm -rf /))
   })
@@ -240,14 +220,14 @@ describe('stepDeployDaemon swapping a wheel, cut off part way', () => {
     [/pip install/],
   ])('leaves no two wheels for venv refreshes to swap, when cut at %s', async (cutPoint) => {
     const printer = await enrolledPrinter()
-    releaseDaemon(wheelSwap)
+    releaseDaemon(printer, wheelSwap)
     printer.cutPoint = cutPoint
-    await expect(stepDeployDaemon(printer.ssh, updateEnroll)).rejects.toThrow('connection lost')
+    await expect(stepDeployDaemon(printer.sdk, updateEnroll)).rejects.toThrow('connection lost')
     printer.connectionLost = false
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
     printer.commands.length = 0
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(fastapiWheelsOn(printer)).toHaveLength(1)
     expect(pipRuns(printer)).toEqual([])
@@ -269,7 +249,7 @@ describe('stepRefreshDaemonVenv', () => {
   it('installs the wheels the kept daemon brought when the venv does not hold them', async () => {
     const printer = await printerWithNewerWheel()
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(pipRuns(printer)).toHaveLength(1)
     expect(pipRuns(printer)[0]).toContain(NEWER_WHEEL)
@@ -280,8 +260,8 @@ describe('stepRefreshDaemonVenv', () => {
   it('runs no pip on the next refresh, the venv now holding those wheels whole', async () => {
     const printer = await printerWithNewerWheel()
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(pipRuns(printer)).toHaveLength(1)
   })
@@ -289,7 +269,7 @@ describe('stepRefreshDaemonVenv', () => {
   it('runs no pip when the venv already holds the wheels on the printer', async () => {
     const printer = await enrolledPrinter()
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(pipRuns(printer)).toEqual([])
   })
@@ -297,7 +277,7 @@ describe('stepRefreshDaemonVenv', () => {
   it('only removes the old wheel list and lists the wheels on a printer that holds none', async () => {
     const printer = fakePrinter()
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(printer.commands).toEqual([`rm -f ${BESPOK3D}/venv/.bespok3d-wheels`, expect.stringContaining('sha256sum')])
     expect(printer.files.size).toBe(0)
@@ -313,7 +293,7 @@ const FASTAPI_REINSTALL = `${BESPOK3D}/venv/bin/pip install --no-index --no-deps
 
 async function refreshedPrinter(): Promise<FakePrinter> {
   const printer = await printerWithNewerWheel()
-  await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+  await stepRefreshDaemonVenv(printer.sdk)
   printer.commands.length = 0
 
   return printer
@@ -326,7 +306,7 @@ describe('stepRefreshDaemonVenv on a venv whose files changed', () => {
     const printer = await refreshedPrinter()
     markPackage(printer, FASTAPI_DIST_INFO, 'damaged')
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(pipRuns(printer)).toEqual([FASTAPI_REINSTALL])
     expect(printer.venvPackages.get(FASTAPI_DIST_INFO)?.state).toBe('intact')
@@ -336,7 +316,7 @@ describe('stepRefreshDaemonVenv on a venv whose files changed', () => {
     const printer = await refreshedPrinter()
     printer.venvPackages.delete(FASTAPI_DIST_INFO)
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(pipRuns(printer)).toEqual([FASTAPI_REINSTALL])
   })
@@ -346,7 +326,7 @@ describe('stepRefreshDaemonVenv on a venv whose files changed', () => {
     const printer = await refreshedPrinter()
     markPackage(printer, FASTAPI_DIST_INFO, 'unrecorded')
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     const clearAt = printer.commands.indexOf(`rm -rf '${FASTAPI_DIST_INFO}'`)
     expect(clearAt).toBeGreaterThanOrEqual(0)
@@ -367,7 +347,7 @@ describe('stepRefreshDaemonVenv on a venv whose python does not run', () => {
     const printer = await refreshedPrinter()
     printer.venvPythonBroken = true
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expectVenvMadeAgainWhole(printer)
     expect(printer.commands.filter((command) => command === VENV_REMAKE)).toHaveLength(1)
@@ -385,7 +365,7 @@ describe('stepRefreshDaemonVenv on a venv whose python crashes inside the check'
     const printer = await refreshedPrinter()
     printer.venvCheckCrashes = true
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(printer.commands.filter((command) => command === VENV_REMAKE)).toHaveLength(1)
     expect(venvChecks(printer)).toHaveLength(1)
@@ -400,7 +380,7 @@ describe('stepRefreshDaemonVenv on a venv whose pip lost or changed a file', () 
     const printer = await refreshedPrinter()
     markPackage(printer, PIP_DIST_INFO, 'damaged')
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expectVenvMadeAgainWhole(printer)
   })
@@ -414,7 +394,7 @@ describe('the wheel list an earlier release kept in the venv', () => {
     const printer = await enrolledPrinter()
     printer.files.set(LEGACY_WHEEL_MARKER, Buffer.from('an old wheel list'))
 
-    await stepDeployDaemon(printer.ssh, updateEnroll)
+    await stepDeployDaemon(printer.sdk, updateEnroll)
 
     expect(printer.files.has(LEGACY_WHEEL_MARKER)).toBe(false)
   })
@@ -423,7 +403,7 @@ describe('the wheel list an earlier release kept in the venv', () => {
     const printer = await enrolledPrinter()
     printer.files.set(LEGACY_WHEEL_MARKER, Buffer.from('an old wheel list'))
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(printer.files.has(LEGACY_WHEEL_MARKER)).toBe(false)
   })
@@ -431,7 +411,7 @@ describe('the wheel list an earlier release kept in the venv', () => {
   it('is removed by a venv refresh on a printer that holds no wheels', async () => {
     const printer = fakePrinter({ [LEGACY_WHEEL_MARKER]: 'an old wheel list' })
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(printer.files.has(LEGACY_WHEEL_MARKER)).toBe(false)
   })
@@ -442,7 +422,7 @@ describe('stepRefreshDaemonVenv on wheels that changed', () => {
     const printer = await refreshedPrinter()
     printer.files.set(FASTAPI_WHEEL, Buffer.from('a rebuilt wheel'))
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(pipRuns(printer)).toEqual([FASTAPI_REINSTALL])
     expect(printer.venvPackages.get(FASTAPI_DIST_INFO)?.recordFingerprint).toBe(wheelFingerprint('a rebuilt wheel'))
@@ -454,7 +434,7 @@ describe('stepRefreshDaemonVenv on wheels that changed', () => {
     printer.files.set(ADDED_WHEEL, Buffer.from('a wheel added since'))
     markPackage(printer, FASTAPI_DIST_INFO, 'damaged')
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(pipRuns(printer)).toHaveLength(1)
     expect(venvStates(printer)).toEqual({ ...REFRESHED_VENV_WHOLE, 'starlette-0.38.0.dist-info': 'intact' })
@@ -467,7 +447,7 @@ describe('stepRefreshDaemonVenv on wheels that changed', () => {
     printer.venvPackages.delete(FASTAPI_DIST_INFO)
     printer.venvPackages.set(OLDER_FASTAPI_DIST_INFO, { state: 'unrecorded', recordFingerprint: '' })
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(printer.venvPackages.has(OLDER_FASTAPI_DIST_INFO)).toBe(false)
     expect(printer.venvPackages.get(FASTAPI_DIST_INFO)?.state).toBe('intact')
@@ -490,7 +470,7 @@ describe('stepRefreshDaemonVenv on a printer holding two versions of one package
   it('keeps the venv as it is and removes the older wheel', async () => {
     const printer = await printerWithOlderWheelBeside()
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(pipRuns(printer)).toEqual([])
     expect(printer.files.has(OLDER_FASTAPI_WHEEL)).toBe(false)
@@ -502,7 +482,7 @@ describe('stepRefreshDaemonVenv on a printer holding two versions of one package
     const printer = await printerWithOlderWheelBeside()
     printer.venvPackages.delete(FASTAPI_DIST_INFO)
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expect(pipRuns(printer)).toEqual([FASTAPI_REINSTALL])
     expect(venvStates(printer)).toEqual(REFRESHED_VENV_WHOLE)
@@ -512,7 +492,7 @@ describe('stepRefreshDaemonVenv on a printer holding two versions of one package
     const printer = await printerWithOlderWheelBeside()
     printer.venvPythonBroken = true
 
-    await stepRefreshDaemonVenv(printer.ssh, {} as EnrollContext)
+    await stepRefreshDaemonVenv(printer.sdk)
 
     expectVenvMadeAgainWhole(printer)
     expect(printer.files.has(OLDER_FASTAPI_WHEEL)).toBe(false)

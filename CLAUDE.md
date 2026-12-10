@@ -18,7 +18,9 @@ gate detectors and helpers, not adapter code).
 - `snapmaker-u1/`: the Snapmaker U1 adapter, in two halves.
   - A TypeScript **client** (`client/`): the app-side half. It discovers the printer, runs enrollment,
     deploys the daemon over SSH, seeds the access-control list, and drives device operations. It is
-    written against `@adapter-sdk` (the app's adapter loader), never against app internals.
+    written against `@adapter-sdk` (the adapter SDK in `ts/adapter-sdk` of the `lib_bespok3d` checked out
+    beside this repo in the workspace, not the submodule), never against app internals. It is bundled
+    into the adapter package and runs in the app's adapter sandbox.
   - A Python **jinni** (`jinni/`): the on-device half. It carries U1 device knowledge (board facts,
     kernel-module loading, device health, the `lmd` display control) and actuates what the daemon asks
     for on the printer.
@@ -32,9 +34,10 @@ gate detectors and helpers, not adapter code).
   knowledge.** A concrete device fact (a Klipper init path, a board name, a kernel vermagic, an `lmd`
   detail) belongs in a jinni, never in the daemon's generic `core`. If the daemon needs the printer to do
   something device-specific, it delegates to the jinni; it does not learn the device fact itself.
-- **The client reaches the app only through `@adapter-sdk`.** That alias IS the app's adapter loader
-  surface. Do not import app internals from the client. There is one historical leak (`printer-ops`); do
-  not add a new one, and prefer closing that one over widening it.
+- **The client reaches the app only through `@adapter-sdk`.** That alias IS the SDK the sandbox
+  serves: printer calls, package reads, progress and log. Do not import app internals or Node modules
+  from the client; the sandbox has neither. Its page is not a secure context, so it has no
+  `crypto.subtle` either: a file's sha256 comes from the signed manifest.
 
 ## The non-negotiables
 
@@ -70,11 +73,14 @@ gate detectors and helpers, not adapter code).
 4. **Run the right gate and make it green.** Each adapter self-gates: `cd` into the adapter you changed
    and run `bash scripts/check.sh`. This repo's gate is NOT hermetic; it reaches workspace siblings, so a
    bare clone of only this repo cannot go green until they are present:
-   - First: `git submodule update --init` (the shared detectors live in the `lib_bespok3d` submodule).
-   - `snapmaker-u1`: the client is written against `@adapter-sdk`, so it needs the desktop app repo
-     checked out as a workspace sibling and uses the app's node toolchain (eslint, tsc, vitest); the jinni
-     needs the `daemon` and `klipper-jinni` checked out (its mypy path). The gate runs eslint + tsc +
-     vitest on the client, ruff + mypy + pytest + a size ratchet on the jinni, plus the shared detectors.
+   - First: `git submodule update --init`. The root `scripts/check.sh` takes the shared detectors from
+     the `lib_bespok3d` submodule; each adapter's own gate takes them from the `lib_bespok3d` checked
+     out beside this repo in the workspace.
+   - `snapmaker-u1`: the client is written against `@adapter-sdk`, so it needs `lib_bespok3d` checked
+     out as a workspace sibling, and its own node toolchain (`npm ci` inside `snapmaker-u1/`); the jinni
+     needs the `daemon` and `klipper-jinni` checked out (its mypy path). The gate runs a size ratchet on
+     both halves, eslint + tsc + vitest on the client, ruff + mypy + pytest on the jinni, plus the
+     shared detectors.
    - `klipper-jinni`: it speaks the daemon's `protocol` and the together tests drive the daemon `core`
      over the socket, so it needs the `daemon` checked out as a workspace sibling. The gate runs ruff +
      mypy + pytest (isolation tests and together tests), a size ratchet, plus the shared detectors.

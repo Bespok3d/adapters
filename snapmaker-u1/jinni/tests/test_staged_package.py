@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""scripts/stage-package.sh composes one publishable package from two source trees.
+"""scripts/stage-package.sh composes one adapter package from three source trees.
 
-A staged output that carries a test file or a cache directory ships that noise to a printer, and a
-staged output missing either half is a jinni that cannot import itself. This runs the real script
-and inspects its real output, not a description of what it should do.
+A staged output that carries a test file or a cache directory ships that noise to a printer, a
+staged output missing either jinni half is a jinni that cannot import itself, and one missing the
+client or its manifest facts is an adapter the app cannot run. This runs the real script and
+inspects its real output, not a description of what it should do.
 """
 
 import json
@@ -13,13 +14,8 @@ from pathlib import Path
 
 ADAPTERS_ROOT = Path(__file__).resolve().parents[3]
 STAGE_DIR = ADAPTERS_ROOT / "dist" / "package"
-PACKAGE_NAME = json.loads(
-    (ADAPTERS_ROOT / "snapmaker-u1" / "jinni" / "manifest.json").read_text()
-)["name"]
-PACKAGE_DIR = STAGE_DIR / PACKAGE_NAME
-CHANGELOG_PATH = json.loads(
-    (ADAPTERS_ROOT / "snapmaker-u1" / "jinni" / "manifest.json").read_text()
-)["changelog"]
+SOURCE_MANIFEST = json.loads((ADAPTERS_ROOT / "snapmaker-u1" / "manifest.json").read_text())
+PACKAGE_DIR = STAGE_DIR / SOURCE_MANIFEST["name"]
 
 
 def _stage() -> None:
@@ -29,6 +25,10 @@ def _stage() -> None:
         check=True,
         capture_output=True,
     )
+
+
+def _staged_manifest() -> dict:
+    return json.loads((PACKAGE_DIR / "manifest.json").read_text())
 
 
 def test_staged_package_carries_no_tests_or_caches() -> None:
@@ -41,7 +41,7 @@ def test_staged_package_carries_no_tests_or_caches() -> None:
     ), "__pycache__ must never reach a printer"
 
 
-def test_the_jinni_is_staged_as_a_named_dir_because_that_is_what_releases() -> None:
+def test_the_adapter_is_staged_as_a_named_dir_because_that_is_what_releases() -> None:
     _stage()
 
     assert (
@@ -49,18 +49,40 @@ def test_the_jinni_is_staged_as_a_named_dir_because_that_is_what_releases() -> N
     ).is_file(), "b3-builder releases by walking the named dirs under the source dir"
 
 
-def test_staged_package_carries_both_halves() -> None:
+def test_staged_package_carries_both_jinni_halves_under_files_jinni() -> None:
     _stage()
-    files_root = PACKAGE_DIR / "files"
+    jinni_root = PACKAGE_DIR / "files" / "jinni"
 
-    assert (PACKAGE_DIR / "manifest.json").is_file()
-    assert (files_root / "bespok3d_jinni.py").is_file(), "the u1 half must be staged under files/"
     assert (
-        files_root / "jinni" / "__init__.py"
-    ).is_file(), "the shared runtime must be staged under files/jinni/"
+        jinni_root / "bespok3d_jinni.py"
+    ).is_file(), "the u1 half must be staged under files/jinni/"
+    assert (
+        jinni_root / "jinni" / "__init__.py"
+    ).is_file(), "the shared runtime must be staged under files/jinni/jinni/"
+
+
+def test_staged_package_carries_the_client_bundle_its_manifest_names() -> None:
+    _stage()
+    manifest = _staged_manifest()
+
+    assert manifest["client"] == "files/client.js"
+    assert (PACKAGE_DIR / manifest["client"]).is_file(), "an adapter without its client cannot run"
+
+
+def test_staged_manifest_is_the_source_manifest_plus_the_client_metadata() -> None:
+    _stage()
+    manifest = _staged_manifest()
+
+    assert {key: manifest[key] for key in SOURCE_MANIFEST} == SOURCE_MANIFEST
+    assert manifest["kind"] == "adapter"
+    assert isinstance(manifest["sdk_version"], int)
+    assert list(manifest["step_labels"]) == [step["id"] for step in manifest["adapter"]["steps"]]
 
 
 def test_the_changelog_the_manifest_names_is_staged_because_the_release_attaches_it() -> None:
     _stage()
 
-    assert (PACKAGE_DIR / CHANGELOG_PATH).is_file(), "b3-builder stops a release with no changelog"
+    assert (
+        PACKAGE_DIR / SOURCE_MANIFEST["changelog"]
+    ).is_file(), "b3-builder stops a release with no changelog"
+    assert (PACKAGE_DIR / "doc" / "README.md").is_file(), "the release attaches the README"

@@ -1,18 +1,10 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 
-// paths.ts reads the adapter's paths.json through electron's app path at module load.
-vi.mock('electron', () => ({
-  app: { isPackaged: false, getAppPath: () => fileURLToPath(new URL('../../../Bespok3d-desktop', import.meta.url)) },
-}))
-
-vi.mock('@adapter-sdk', async () => await import('./fake-sdk'))
-
-import { fakePrinter } from './fake-printer'
+import { fakePrinter } from './testing/fake-printer'
 import {
   bespok3dIncludeCommand,
   bespok3dIncludeIfPresentCommand,
@@ -64,7 +56,7 @@ describe('writeBespok3dIncludes', () => {
   it('wires the config the newer gd32h757 mainboard starts Klipper on', async () => {
     var printer = fakePrinter()
 
-    await writeBespok3dIncludes(printer.ssh)
+    await writeBespok3dIncludes(printer.sdk.printer)
 
     expect(printer.commands).toContain(newerMainboardIncludesCommand())
     expect(newerMainboardIncludesCommand()).toContain(
@@ -75,7 +67,7 @@ describe('writeBespok3dIncludes', () => {
   it('wires the firmware copy of that config, which the boot puts back over it', async () => {
     var printer = fakePrinter()
 
-    await writeBespok3dIncludes(printer.ssh)
+    await writeBespok3dIncludes(printer.sdk.printer)
 
     expect(newerMainboardIncludesCommand()).toContain(
       bespok3dIncludeIfPresentCommand('/home/lava/origin_printer_data/config/printer_v2.cfg', KLIPPER_INCLUDE)
@@ -94,7 +86,7 @@ describe('writeBespok3dIncludes', () => {
   it('wires the live printer and Moonraker configs and their firmware copies', async () => {
     var printer = fakePrinter()
 
-    await writeBespok3dIncludes(printer.ssh)
+    await writeBespok3dIncludes(printer.sdk.printer)
 
     expect(printer.commands).toEqual(expect.arrayContaining([
       bespok3dIncludeCommand('/oem/printer_data/config/printer.cfg', KLIPPER_INCLUDE),

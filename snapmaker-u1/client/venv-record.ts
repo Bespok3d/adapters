@@ -3,13 +3,11 @@
 // Whether the packages in the daemon's venv still hold the files pip wrote, judged on the printer
 // against each package's RECORD, whether each was installed from the payload wheel of its name, whether
 // the venv's own pip is whole, and which payload wheels that leaves to install again.
-import { posix } from 'path'
-
-import { shellQuote } from '@adapter-sdk'
+import { shellQuote } from './shell-quote'
 
 import { RECORD_CHECK_SCRIPT } from './record-check-script'
 import { shellArguments } from './shell-arguments'
-import { distributionKey, projectName } from './wheel-names'
+import { distributionKey, printerFileName, projectName } from './wheel-names'
 
 const DISTRIBUTION_STATES = ['intact', 'damaged', 'unrecorded'] as const
 export type DistributionState = typeof DISTRIBUTION_STATES[number]
@@ -97,14 +95,14 @@ export function parseRecordCheck(checkOutput: string): RecordCheck {
 }
 
 function distInfoStem(distribution: InstalledDistribution): string {
-  return posix.basename(distribution.distInfoPath, '.dist-info')
+  return printerFileName(distribution.distInfoPath, '.dist-info')
 }
 
 // A package counts as installed from this wheel only when its RECORD matches the wheel's own: a wheel
 // rebuilt at the same version carries other files under the same name.
 function wheelIsWhole(wheelPath: string, check: RecordCheck): boolean {
   const wheelFingerprint = check.wheelFingerprints.get(wheelPath) ?? null
-  const wheelKey = distributionKey(posix.basename(wheelPath))
+  const wheelKey = distributionKey(printerFileName(wheelPath))
   const wheelDistributions = check.installed.filter((distribution) => distributionKey(distInfoStem(distribution)) === wheelKey)
 
   return wheelFingerprint !== null && wheelDistributions.length > 0 &&
@@ -114,7 +112,7 @@ function wheelIsWhole(wheelPath: string, check: RecordCheck): boolean {
 // pip uninstalls whichever version of a project is installed before it installs the wheel, so a dist-info
 // without a RECORD blocks a wheel of any version of the same project.
 function unrecordedOfProjects(brokenWheels: readonly string[], installed: readonly InstalledDistribution[]): string[] {
-  const brokenProjects = new Set(brokenWheels.map((wheelPath) => projectName(posix.basename(wheelPath))))
+  const brokenProjects = new Set(brokenWheels.map((wheelPath) => projectName(printerFileName(wheelPath))))
 
   return installed
     .filter((distribution) => distribution.state === 'unrecorded' && brokenProjects.has(projectName(distInfoStem(distribution))))

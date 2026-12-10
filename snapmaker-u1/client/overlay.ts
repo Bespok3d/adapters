@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { SshSession } from '@adapter-sdk'
+import type { AdapterPrinter } from '@adapter-sdk'
 
 import { BESPOK3D } from './paths'
 
@@ -10,8 +10,8 @@ import { BESPOK3D } from './paths'
 // the single source for the flag: both enroll and the repair backstop read it through here.
 export const OVERLAY_DEBUG_FLAG = '/oem/.debug'
 
-export async function writeLayerActive(ssh: SshSession): Promise<boolean> {
-  const out = await ssh.exec(`test -f ${OVERLAY_DEBUG_FLAG} && echo yes || echo no`)
+export async function writeLayerActive(printer: AdapterPrinter): Promise<boolean> {
+  const out = await printer.exec(`test -f ${OVERLAY_DEBUG_FLAG} && echo yes || echo no`)
 
   return out.trim() === 'yes'
 }
@@ -19,10 +19,10 @@ export async function writeLayerActive(ssh: SshSession): Promise<boolean> {
 // Enrolled-AND-intact: the write layer is active (so writes persist) and our workspace exists. A
 // firmware OTA wipes the overlay (.debug gone, init hooks gone) while /userdata/bespok3d survives, so
 // this goes false on an updated printer - the signal to recover it rather than just repair the daemon.
-export async function verifyEnrolled(ssh: SshSession): Promise<boolean> {
-  if (!(await writeLayerActive(ssh))) return false
+export async function verifyEnrolled(printer: AdapterPrinter): Promise<boolean> {
+  if (!(await writeLayerActive(printer))) return false
   try {
-    await ssh.exec(`test -d ${BESPOK3D}`)
+    await printer.exec(`test -d ${BESPOK3D}`)
 
     return true
   } catch {

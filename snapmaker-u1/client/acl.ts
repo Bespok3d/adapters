@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { SshSession } from '@adapter-sdk'
+import type { AdapterPrinter } from '@adapter-sdk'
 
 import { BESPOK3D } from './paths'
 
@@ -14,11 +14,11 @@ interface Acl {
 
 const EMPTY_ACL: Acl = { keys: [], roles: {}, labels: {}, tokens: [], token_identity: {} }
 
-export async function readAcl(ssh: SshSession): Promise<Acl> {
-  const present = await ssh.exec(`test -f ${BESPOK3D}/auth/acl.json && echo yes || echo no`)
+export async function readAcl(printer: AdapterPrinter): Promise<Acl> {
+  const present = await printer.exec(`test -f ${BESPOK3D}/auth/acl.json && echo yes || echo no`)
   if (present.trim() !== 'yes') return { ...EMPTY_ACL }
   try {
-    return { ...EMPTY_ACL, ...JSON.parse(await ssh.getContent(`${BESPOK3D}/auth/acl.json`)) }
+    return { ...EMPTY_ACL, ...JSON.parse(await printer.read(`${BESPOK3D}/auth/acl.json`)) }
   } catch {
     return { ...EMPTY_ACL }
   }

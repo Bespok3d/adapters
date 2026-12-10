@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 # SPDX-License-Identifier: GPL-3.0-only
-# Guard: a `jinni-snapmaker-u1-v<version>` release tag must carry the exact version the jinni's
+# Guard: a `snapmaker-u1-v<version>` release tag must carry the exact version the adapter's
 # manifest declares.
 #
 # The release workflow fires on the tag, but the package, the GitHub release and the index atom the
@@ -12,8 +12,8 @@
 # a Run workflow click against a branch looks like, and a branch must never publish.
 set -eu
 
-TAG_PREFIX="jinni-snapmaker-u1-v"
-MANIFEST="snapmaker-u1/jinni/manifest.json"
+TAG_PREFIX="snapmaker-u1-v"
+MANIFEST="snapmaker-u1/manifest.json"
 
 ref_name="${1:-}"
 
@@ -35,4 +35,4 @@ if [ "$claimed_version" != "$declared_version" ]; then
     exit 1
 fi
 
-echo "tag '$ref_name' matches the version the jinni declares: $declared_version"
+echo "tag '$ref_name' matches the version the adapter declares: $declared_version"

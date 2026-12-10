@@ -1,24 +1,22 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { openSystemPackage } from '@adapter-sdk'
-import type { BundledPackage, SshSession, EnrollContext } from '@adapter-sdk'
+import type { AdapterPrinter, AdapterSdk, AdapterStepContext } from '@adapter-sdk'
 
-import { openJinniSource } from '../jinni-deploy'
 import { keepSignedManifests } from '../machinery-manifests'
 import { newestWheelPerProject } from '../newest-wheels'
 import { syncPayload } from '../package-deploy'
+import type { PayloadSource } from '../package-deploy'
+import { openDaemonPayload, openJinniPayload } from '../packaged-payloads'
 import { parseHashList, remoteHashCommand } from '../payload-hashes'
-import { DAEMON_PACKAGE } from '../packages'
 import { BESPOK3D, DAEMON_BASE } from '../paths'
 import { shellArguments } from '../shell-arguments'
 import { cleanSystemPython, removeLegacyWheelMarker, syncVenvDeps } from '../venv'
 
 // Putting the daemon on the printer: its Python source, the device-side jinni it drives, its autostart
-// script, and its own virtualenv. Every byte comes out of the signed daemon package: the published one
-// when the lists offer a daemon newer than this build ships, and otherwise the copy in the build, so a
-// printer that answers on port 22 and nothing else enrolls exactly like one with a way out to the
-// internet. The printer's system Python, Klipper and Moonraker are never touched, so nothing bespok3d
-// installs can break the printer's own software.
+// script, and its own virtualenv. Every byte comes out of the signed daemon package the app hands the
+// adapter, so a printer that answers on port 22 and nothing else enrolls exactly like one with a way
+// out to the internet. The printer's system Python, Klipper and Moonraker are never touched, so
+// nothing bespok3d installs can break the printer's own software.
 
 // The daemon's own autostart script travels in its package but is placed under the bespok3d autostart
 // directory, not in its runtime tree. The boot dispatcher (S99bespok3d) does stay in the runtime tree:
@@ -40,45 +38,44 @@ const LEGACY_DIR = `${BESPOK3D}/var/lib/demon`
 const UPLOAD_SPAN = { from: 0, to: 0.88 }
 const AUTOSTART_MARK = 0.9
 
-function daemonRuntimePaths(signedPackage: BundledPackage): readonly string[] {
-  return signedPackage.payloadPaths.filter((payloadPath) => payloadPath !== AUTOSTART_SCRIPT)
+function daemonRuntimePaths(daemonSource: PayloadSource): readonly string[] {
+  return daemonSource.payloadPaths.filter((payloadPath) => payloadPath !== AUTOSTART_SCRIPT)
 }
 
-async function deployAutostartScript(ssh: SshSession, ctx: EnrollContext, signedPackage: BundledPackage): Promise<void> {
-  ctx.onProgress?.('Installing autostart script…', AUTOSTART_MARK)
+async function deployAutostartScript(sdk: AdapterSdk, daemonSource: PayloadSource): Promise<void> {
+  await sdk.progress('Installing autostart script…', AUTOSTART_MARK)
   const autostartPath = `${BESPOK3D}/etc/init.d/autostart/${AUTOSTART_SCRIPT}`
-  await ssh.putBytes(autostartPath, signedPackage.payloadBytes(AUTOSTART_SCRIPT))
-  await ssh.exec(`chmod 755 ${autostartPath}`)
+  await sdk.printer.write(autostartPath, await daemonSource.readPayload(AUTOSTART_SCRIPT))
+  await sdk.printer.exec(`chmod 755 ${autostartPath}`)
 }
 
 // The daemon and the jinni share the daemon's directory, so they travel in one stream. With
 // sendChangedFilesOnly it sends only the files whose checksum differs from the printer's. pip runs only
 // for the packages the venv does not hold whole, from these exact wheels.
-export async function stepDeployDaemon(ssh: SshSession, ctx: EnrollContext): Promise<void> {
-  const signedPackage = await openSystemPackage(DAEMON_PACKAGE)
-  const jinniSource = await openJinniSource()
-  const runtimePaths = daemonRuntimePaths(signedPackage)
-  ctx.onProgress?.('Creating directories…', UPLOAD_SPAN.from)
-  await ssh.exec(`rm -rf ${LEGACY_DIR}`)
+export async function stepDeployDaemon(sdk: AdapterSdk, ctx: AdapterStepContext): Promise<void> {
+  const daemonPayload = await openDaemonPayload(sdk)
+  const jinniPayload = await openJinniPayload(sdk)
+  const runtimePaths = daemonRuntimePaths(daemonPayload.source)
+  await sdk.progress('Creating directories…', UPLOAD_SPAN.from)
+  await sdk.printer.exec(`rm -rf ${LEGACY_DIR}`)
   await syncPayload({
-    ssh,
+    sdk,
     remoteBase: DAEMON_BASE,
-    sources: [{ signedPackage, payloadPaths: runtimePaths }, jinniSource],
+    sources: [{ ...daemonPayload.source, payloadPaths: runtimePaths }, jinniPayload.source],
     sendChangedFilesOnly: ctx.sendChangedFilesOnly,
     progressLabel: 'Uploading daemon files…',
-    onProgress: ctx.onProgress,
     progressSpan: UPLOAD_SPAN,
   })
-  await deployAutostartScript(ssh, ctx, signedPackage)
-  await cleanSystemPython(ssh)
-  await removeLegacyWheelMarker(ssh)
-  await syncVenvDeps(ssh, ctx, runtimePaths.filter((payloadPath) => payloadPath.startsWith(WHEEL_DIR)))
-  await keepSignedManifests(ssh, [signedPackage, jinniSource.signedPackage])
+  await deployAutostartScript(sdk, daemonPayload.source)
+  await cleanSystemPython(sdk.printer)
+  await removeLegacyWheelMarker(sdk.printer)
+  await syncVenvDeps(sdk, runtimePaths.filter((payloadPath) => payloadPath.startsWith(WHEEL_DIR)))
+  await keepSignedManifests(sdk.printer, [daemonPayload.manifest, jinniPayload.manifest])
 }
 
-async function removeStaleWheels(ssh: SshSession, staleWheels: readonly string[]): Promise<void> {
+async function removeStaleWheels(printer: AdapterPrinter, staleWheels: readonly string[]): Promise<void> {
   if (staleWheels.length === 0) return
-  await ssh.exec(`rm -f ${shellArguments(staleWheels.map((wheelPath) => `${DAEMON_BASE}/${wheelPath}`))}`)
+  await printer.exec(`rm -f ${shellArguments(staleWheels.map((wheelPath) => `${DAEMON_BASE}/${wheelPath}`))}`)
 }
 
 // When the app keeps a newer daemon than the one it ships, the daemon step does not run, yet the venv
@@ -87,11 +84,11 @@ async function removeStaleWheels(ssh: SshSession, staleWheels: readonly string[]
 // the venv does not hold whole. The printer keeps no list of the wheels its daemon brought, and an
 // earlier release left the wheels of an older daemon beside them, so only the newest wheel of each
 // package counts and the older ones are removed.
-export async function stepRefreshDaemonVenv(ssh: SshSession, ctx: EnrollContext): Promise<void> {
-  await removeLegacyWheelMarker(ssh)
-  const printerWheels = [...parseHashList(await ssh.exec(remoteHashCommand(DAEMON_BASE, [WHEEL_DIR_NAME]))).keys()]
+export async function stepRefreshDaemonVenv(sdk: AdapterSdk): Promise<void> {
+  await removeLegacyWheelMarker(sdk.printer)
+  const printerWheels = [...parseHashList(await sdk.printer.exec(remoteHashCommand(DAEMON_BASE, [WHEEL_DIR_NAME]))).keys()]
   if (printerWheels.length === 0) return
   const currentWheels = newestWheelPerProject(printerWheels)
-  await removeStaleWheels(ssh, printerWheels.filter((wheelPath) => !currentWheels.includes(wheelPath)))
-  await syncVenvDeps(ssh, ctx, currentWheels)
+  await removeStaleWheels(sdk.printer, printerWheels.filter((wheelPath) => !currentWheels.includes(wheelPath)))
+  await syncVenvDeps(sdk, currentWheels)
 }

@@ -2,11 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the printer already holds, by hash, against what the signed package carries: the files an update
 // has to send and the files it has to remove.
-import { createHash } from 'crypto'
-
-import { shellQuote } from '@adapter-sdk'
-
 import { shellArguments } from './shell-arguments'
+import { shellQuote } from './shell-quote'
 
 export interface PayloadChanges {
   changed: string[]
@@ -15,10 +12,6 @@ export interface PayloadChanges {
 
 // sha256 hex of each file, keyed by its payload path.
 export type HashesByPath = ReadonlyMap<string, string>
-
-export function sha256Of(fileBytes: Buffer): string {
-  return createHash('sha256').update(fileBytes).digest('hex')
-}
 
 // The first path segment of everything the package carries: what an install of this package owns on
 // the printer.

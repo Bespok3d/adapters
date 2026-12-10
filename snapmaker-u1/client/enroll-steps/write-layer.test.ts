@@ -1,21 +1,9 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, it, expect, vi } from 'vitest'
-import { fileURLToPath } from 'node:url'
-
-import type { EnrollContext } from '@adapter-sdk'
-
-vi.mock('electron', () => ({
-  app: { isPackaged: false, getAppPath: () => fileURLToPath(new URL('../../../../Bespok3d-desktop', import.meta.url)) },
-}))
-
-vi.mock('@adapter-sdk', async () => ({
-  ...(await import('../fake-sdk')),
-  connect: async () => { throw new Error('this step does not reconnect') },
-}))
+import { describe, it, expect } from 'vitest'
 
 import { stepUnlockOverlay } from './write-layer'
-import { fakePrinter } from '../fake-printer'
+import { fakePrinter } from '../testing/fake-printer'
 
 function unlockCommand(commands: string[]): string {
   return commands.find((command) => command.includes('touch /oem/.debug')) ?? ''
@@ -27,7 +15,7 @@ describe('stepUnlockOverlay', () => {
   it('copies the screen Wi-Fi only when /etc is not a link, then opens the write layer', async () => {
     var printer = fakePrinter()
 
-    await stepUnlockOverlay(printer.ssh, {} as EnrollContext)
+    await stepUnlockOverlay(printer.sdk)
 
     expect(unlockCommand(printer.commands)).toContain('if [ ! -L /etc/wpa_supplicant.conf ]')
     expect(unlockCommand(printer.commands)).toContain('cp /oem/printer_data/gui/wpa_supplicant.conf /etc/wpa_supplicant.conf')

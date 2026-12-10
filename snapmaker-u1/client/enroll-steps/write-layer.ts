@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { SshSession, EnrollContext } from '@adapter-sdk'
+import type { AdapterSdk, AdapterStepContext, AdapterStepPatch } from '@adapter-sdk'
 
 import { OVERLAY_DEBUG_FLAG, writeLayerActive } from '../overlay'
-import { pollReconnect } from '../reconnect'
 import {
   WIFI_CREDENTIAL_SOURCES,
   WIFI_LIVE_CONFIG,
@@ -18,27 +17,34 @@ import {
 // reboot without this. Once the flag is set that layer is kept, so the screen's saved Wi-Fi goes into
 // /etc first and the kept layer starts with a Wi-Fi config that connects.
 
-export async function stepUnlockOverlay(ssh: SshSession, ctx: EnrollContext): Promise<void> {
-  ctx.overlayWasActive = await writeLayerActive(ssh)
-  await ssh.exec(`${screenWifiRestoreCommand(WIFI_LIVE_CONFIG, WIFI_SCREEN_COPY)} && touch ${OVERLAY_DEBUG_FLAG}`)
+export async function stepUnlockOverlay(sdk: AdapterSdk): Promise<AdapterStepPatch> {
+  const overlayWasActive = await writeLayerActive(sdk.printer)
+  await sdk.printer.exec(`${screenWifiRestoreCommand(WIFI_LIVE_CONFIG, WIFI_SCREEN_COPY)} && touch ${OVERLAY_DEBUG_FLAG}`)
+
+  return { overlayWasActive }
 }
 
-export async function stepFixWifiPersistence(ssh: SshSession): Promise<void> {
-  await ssh.exec(wifiPersistenceCommand(WIFI_LIVE_CONFIG, WIFI_PERSISTENT_CONFIG, WIFI_CREDENTIAL_SOURCES))
+export async function stepFixWifiPersistence(sdk: AdapterSdk): Promise<void> {
+  await sdk.printer.exec(wifiPersistenceCommand(WIFI_LIVE_CONFIG, WIFI_PERSISTENT_CONFIG, WIFI_CREDENTIAL_SOURCES))
 }
 
-export async function stepRebootAndReconnect(ssh: SshSession, ctx: EnrollContext): Promise<void> {
+export async function stepRebootAndReconnect(sdk: AdapterSdk, ctx: AdapterStepContext): Promise<void> {
   if (ctx.overlayWasActive) {
-    ctx.onProgress?.('Overlay already active; skipping reboot')
+    await sdk.progress('Overlay already active; skipping reboot')
 
     return
   }
-  const hostname = (await ssh.exec('hostname')).trim()
+  await rebootPrinter(sdk)
+  await sdk.progress('Waiting for printer to reboot...')
+  await sdk.printer.waitBack()
+}
+
+// The printer drops the link the moment it starts going down, so the exec never returns cleanly: that
+// dropped connection IS the reboot happening, not a failure to report to the user.
+export async function rebootPrinter(sdk: AdapterSdk): Promise<void> {
   try {
-    await ssh.exec('reboot')
+    await sdk.printer.exec('reboot')
   } catch {
-    /* connection dies on reboot; expected */
+    return
   }
-  ctx.onProgress?.('Waiting for printer to reboot...')
-  await pollReconnect(ctx, hostname)
 }

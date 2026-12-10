@@ -15,3 +15,13 @@ export function projectVersion(nameVersionStem: string): string {
 export function distributionKey(nameVersionStem: string): string {
   return `${projectName(nameVersionStem)}-${projectVersion(nameVersionStem)}`
 }
+
+// The last segment of a printer path, minus the suffix when it ends with it: posix basename for the
+// paths the printer lists, which never end in a slash, written out because the sandbox has no node
+// path module.
+export function printerFileName(printerPath: string, suffix = ''): string {
+  const fileName = printerPath.slice(printerPath.lastIndexOf('/') + 1)
+  const endsWithSuffix = suffix !== '' && fileName !== suffix && fileName.endsWith(suffix)
+
+  return endsWithSuffix ? fileName.slice(0, -suffix.length) : fileName
+}
