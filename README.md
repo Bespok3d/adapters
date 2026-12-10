@@ -12,8 +12,9 @@ no custom-firmware flashing. An adapter is how Bespok3d learns to speak to one p
 desktop app how to discover and enroll that printer, and it carries the device knowledge the
 on-printer daemon delegates to.
 
-This repo holds the org's adapters as subdirectories, plus the shared jinni runtime they build on and
-the `lib_bespok3d` submodule (shared gate helpers and detectors, not adapter code).
+This repo holds the org's adapters as subdirectories, plus the shared jinni runtime they build on. The
+shared gate helpers and detectors come from the npm package `@bespok3d/tooling`, pinned in
+`package.json`.
 
 **Adapting a printer we do not support yet? Start at [doc/overview.md](doc/overview.md).** The
 documentation set covers what an adapter is, what each half does, how to build one start to finish
@@ -54,7 +55,7 @@ snapmaker-u1/            the Snapmaker U1 adapter
   scripts/check.sh      this adapter's gate
 klipper-jinni/          the shared Klipper jinni runtime device adapters extend
 doc/                    how to write, test and publish an adapter
-lib_bespok3d/           submodule: shared gate helpers and workspace detectors
+package.json            pins the shared gate helpers and the contract package; `npm ci` installs them
 CLAUDE.md, AGENTS.md    the contract for anyone (or any AI tool) editing this repo
 CONTRIBUTING.md         how to develop and submit a change
 SECURITY.md             how to report a vulnerability
@@ -78,8 +79,7 @@ cross-repo dependency:
 - The TypeScript client is written against `@adapter-sdk`, the app's adapter loader, so its gate needs
   the `Bespok3d-desktop` app repo checked out too, and uses its node toolchain.
 
-The gate also needs the `lib_bespok3d` submodule. If you cloned without it, run
-`git submodule update --init`.
+The gate also needs the shared gate helpers installed. Run `npm ci` once from the repo root.
 
 ## Releasing
 

@@ -12,14 +12,14 @@ If you are a non-Claude tool, `AGENTS.md` points you here.
 
 ## What this repo ships
 
-This is one repo holding the org's adapters as subdirectories, plus the `lib_bespok3d` submodule (shared
-gate detectors and helpers, not adapter code).
+This is one repo holding the org's adapters as subdirectories. The shared gate detectors and helpers
+come from the npm package `@bespok3d/tooling`, pinned in `package.json` (not adapter code).
 
 - `snapmaker-u1/`: the Snapmaker U1 adapter, in two halves.
   - A TypeScript **client** (`client/`): the app-side half. It discovers the printer, runs enrollment,
     deploys the daemon over SSH, seeds the access-control list, and drives device operations. It is
     written against `@adapter-sdk` (the adapter SDK in `ts/adapter-sdk` of the `lib_bespok3d` checked out
-    beside this repo in the workspace, not the submodule), never against app internals. It is bundled
+    beside this repo in the workspace), never against app internals. It is bundled
     into the adapter package and runs in the app's adapter sandbox.
   - A Python **jinni** (`jinni/`): the on-device half. It carries U1 device knowledge (board facts,
     kernel-module loading, device health, the `lmd` display control) and actuates what the daemon asks
@@ -73,9 +73,7 @@ gate detectors and helpers, not adapter code).
 4. **Run the right gate and make it green.** Each adapter self-gates: `cd` into the adapter you changed
    and run `bash scripts/check.sh`. This repo's gate is NOT hermetic; it reaches workspace siblings, so a
    bare clone of only this repo cannot go green until they are present:
-   - First: `git submodule update --init`. The root `scripts/check.sh` takes the shared detectors from
-     the `lib_bespok3d` submodule; each adapter's own gate takes them from the `lib_bespok3d` checked
-     out beside this repo in the workspace.
+   - First: `npm ci` from the repo root (the shared detectors ship in the `@bespok3d/tooling` package).
    - `snapmaker-u1`: the client is written against `@adapter-sdk`, so it needs `lib_bespok3d` checked
      out as a workspace sibling, and its own node toolchain (`npm ci` inside `snapmaker-u1/`); the jinni
      needs the `daemon` and `klipper-jinni` checked out (its mypy path). The gate runs a size ratchet on

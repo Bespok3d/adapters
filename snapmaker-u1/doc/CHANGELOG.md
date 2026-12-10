@@ -14,8 +14,15 @@ This version also brings everything listed under 0.3.0, which was never released
 
 ## 0.3.0
 
+A plugin can now add a small module to the printer's web interface. The printer says it can take
+these modules, and each one has its own place on the printer.
+
 Nothing changes on the U1. The printer half now tells Bespok3d where the printer's start-up scripts
 go, so Bespok3d can also run plugins on printers that start their services another way.
+
+When a plugin puts a file in a folder that does not exist yet, the printer now gives each new folder
+the same owner as the folder it sits in. Before, the new folders belonged to root only, so Moonraker
+could not see the plugin's files in them.
 
 ## 0.2.0
 

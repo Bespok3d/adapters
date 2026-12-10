@@ -113,7 +113,7 @@ class SnapmakerU1Jinni(KlipperPrinterJinni):
         return data["jinni_version"]
 
     def capability_flags(self) -> set[str]:
-        return {"overlay", "managed-service", "lmd-control", "kernel-modules"}
+        return {"overlay", "managed-service", "lmd-control", "kernel-modules", "ui-modules"}
 
     def restart_command(self, hook: str) -> str | None:
         return _RESTART_COMMANDS.get(hook)

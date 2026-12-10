@@ -9,9 +9,16 @@
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# The shared gate helpers and the detectors that enforce a workspace-wide rule live in one place.
-# See lib_bespok3d/tooling/README.md. This is the only line that knows where they are.
-B3D_TOOLING="${B3D_TOOLING:-$REPO_ROOT/../../lib_bespok3d/tooling}"
+# The shared gate helpers and the detectors that enforce a workspace-wide rule live in one place: the
+# npm package @bespok3d/tooling, pinned in the package.json at the root of this repo, one level up.
+# This is the only line that knows where they are.
+B3D_TOOLING="${B3D_TOOLING:-$(cd "$REPO_ROOT/.." && npx --no-install b3d-tooling-path 2> /dev/null)}"
+if [ ! -f "$B3D_TOOLING/gate-lib.sh" ]; then
+    echo "The shared gate helpers are missing: @bespok3d/tooling is not installed." >&2
+    echo "Run this once from the repo root, then try again:" >&2
+    echo "  npm ci" >&2
+    exit 1
+fi
 # shellcheck source=/dev/null
 . "$B3D_TOOLING/gate-lib.sh"
 

@@ -9,9 +9,13 @@ reversion record the off-host escape hatch replays.
 """
 import errno
 import json
+import os
+import stat
 from pathlib import Path
 
-from jinni import stale_dentry
+import pytest
+
+from jinni import stale_dentry, wiring
 from jinni.wiring import Wiring
 
 
@@ -151,3 +155,80 @@ def test_wire_does_not_drop_the_dentry_cache_for_an_ordinary_failure(tmp_path: P
 
     assert drops == []
     assert not outcomes[0].ok
+
+
+def _plugin_with_ui_module(tmp_path: Path) -> tuple[Path, Path]:
+    plugin_dir = tmp_path / "plugin"
+    source = plugin_dir / "files" / "ui.mjs"
+    source.parent.mkdir(parents=True)
+    source.write_text("export default {}\n")
+    return plugin_dir, source
+
+
+def _wire_under_private_umask(plugin_dir: Path, source: Path, destination: Path) -> list:
+    """The jinni runs as root with a private umask: a plain mkdir there makes root-only folders."""
+    private_umask = 0o077
+    previous_umask = os.umask(private_umask)
+    try:
+        return _wire(plugin_dir, source, destination)
+    finally:
+        os.umask(previous_umask)
+
+
+def test_wire_makes_missing_folders_with_the_owner_and_mode_of_their_parent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Moonraker runs as lava and must still read a ui-module wired into a folder that did not exist
+    yet. A test runs as one user, so the owner is checked on the chown calls, not on the folders."""
+    readable_mode = 0o755
+    owner_calls: list[tuple[str, int, int]] = []
+
+    def record_owner(folder: Path, uid: int, gid: int) -> None:
+        owner_calls.append((str(folder), uid, gid))
+
+    monkeypatch.setattr(wiring.os, "chown", record_owner)
+    plugin_dir, source = _plugin_with_ui_module(tmp_path)
+    config_root = tmp_path / "moonraker"
+    config_root.mkdir()
+    config_root.chmod(readable_mode)
+    destination = config_root / "ui-modules" / "nested" / "ui.mjs"
+
+    outcomes = _wire_under_private_umask(plugin_dir, source, destination)
+
+    assert outcomes[0].ok
+    made_folders = [destination.parent.parent, destination.parent]
+    made_modes = [stat.S_IMODE(made_folder.stat().st_mode) for made_folder in made_folders]
+    assert made_modes == [readable_mode, readable_mode]
+    root_status = config_root.stat()
+    assert owner_calls == [
+        (str(made_folder), root_status.st_uid, root_status.st_gid) for made_folder in made_folders
+    ]
+
+
+def test_wire_does_not_pass_a_writable_parent_on_to_the_folders_it_makes(tmp_path: Path) -> None:
+    plugin_dir, source = _plugin_with_ui_module(tmp_path)
+    shared_root = tmp_path / "shared"
+    shared_root.mkdir()
+    shared_root.chmod(0o1777)
+    destination = shared_root / "ui-modules" / "ui.mjs"
+
+    _wire(plugin_dir, source, destination)
+
+    assert stat.S_IMODE(destination.parent.stat().st_mode) == 0o755
+
+
+def test_wire_removes_a_made_folder_that_cannot_take_its_parent_owner(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    plugin_dir, source = _plugin_with_ui_module(tmp_path)
+    destination = tmp_path / "moonraker" / "ui-modules" / "ui.mjs"
+
+    def refuse_owner(folder: Path, uid: int, gid: int) -> None:
+        raise PermissionError(errno.EPERM, "chown refused", str(folder))
+
+    monkeypatch.setattr(wiring.os, "chown", refuse_owner)
+
+    outcomes = _wire(plugin_dir, source, destination)
+
+    assert not outcomes[0].ok
+    assert not (tmp_path / "moonraker").exists()
