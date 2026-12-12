@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from jinni import stale_dentry, wiring
+from jinni import folder_owner, stale_dentry
 from jinni.wiring import Wiring
 
 
@@ -188,7 +188,7 @@ def test_wire_makes_missing_folders_with_the_owner_and_mode_of_their_parent(
     def record_owner(folder: Path, uid: int, gid: int) -> None:
         owner_calls.append((str(folder), uid, gid))
 
-    monkeypatch.setattr(wiring.os, "chown", record_owner)
+    monkeypatch.setattr(folder_owner.os, "chown", record_owner)
     plugin_dir, source = _plugin_with_ui_module(tmp_path)
     config_root = tmp_path / "moonraker"
     config_root.mkdir()
@@ -228,7 +228,7 @@ def test_wire_removes_a_made_folder_that_cannot_take_its_parent_owner(
     def refuse_owner(folder: Path, uid: int, gid: int) -> None:
         raise PermissionError(errno.EPERM, "chown refused", str(folder))
 
-    monkeypatch.setattr(wiring.os, "chown", refuse_owner)
+    monkeypatch.setattr(folder_owner.os, "chown", refuse_owner)
 
     outcomes = _wire(plugin_dir, source, destination)
 
