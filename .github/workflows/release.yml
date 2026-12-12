@@ -24,28 +24,32 @@ jobs:
       actions: read
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          submodules: false
           persist-credentials: false
       - name: Check selected jinni tag
         env:
           RELEASE_TAG: ${{ inputs.prospective-tag || github.ref_name }}
         run: sh scripts/tag_version_guard.sh "$RELEASE_TAG"
-      - name: Fetch shared-tooling submodule
-        run: git submodule update --init --recursive
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      # The signing key is in scope in this job, so the install runs no package lifecycle scripts:
+      # only the lockfile-pinned files land, and nothing executes until the gate calls it.
+      - name: Install the shared gate helpers
+        run: npm ci --ignore-scripts
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - name: Shared tooling gate
         run: |
-          . lib_bespok3d/tooling/gate-lib.sh
+          . "$(npx --no-install b3d-tooling-path)/gate-lib.sh"
           em_dash_check .
           workflow_pinning_check .
           shellcheck_repo .
           gate_summary
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Bespok3d/daemon
           ref: bb45ed7e88220c91ed67e154ca882ae581df5cb4
@@ -55,12 +59,12 @@ jobs:
         env:
           B3D_DAEMON_DIR: ${{ github.workspace }}/daemon
         run: |
-          . lib_bespok3d/tooling/gate-lib.sh
+          . "$(npx --no-install b3d-tooling-path)/gate-lib.sh"
           b3d_python_tools
           run_check "pytest (jinni)" pytest_in_dir "$(pwd)" snapmaker-u1/jinni/tests
           gate_summary
       - id: release
-        uses: Bespok3d/b3-builder@1c4dcd5b89f04d64bfd4b3390fd37ba390f88b9d
+        uses: Bespok3d/b3-builder@a16d46f587d7ee29c87a0b4a2616eb9f69fb75b9 # v0.1.0
         with:
           managed-release: 'true'
           manifest-path: snapmaker-u1/jinni/manifest.json

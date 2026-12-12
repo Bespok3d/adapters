@@ -136,7 +136,7 @@ still be here after a reboot.
 Flags are how your printer says what it can do. A verb your printer has not advertised is refused with
 a plain message rather than half performed.
 
-The Snapmaker U1 advertises four:
+The Snapmaker U1 advertises five:
 
 | Flag | It means |
 | --- | --- |
@@ -144,6 +144,7 @@ The Snapmaker U1 advertises four:
 | `managed-service` | Bespok3d can define a service here and have it start at boot |
 | `lmd-control` | there is a vendor display service that has to be handed control deliberately |
 | `kernel-modules` | modules can be loaded on this kernel |
+| `ui-modules` | the printer's web interface loads the UI modules plugins place |
 
 Advertise what you have tested on hardware. Nothing else.
 
@@ -156,6 +157,7 @@ A plugin names a class; your realization facet maps it to a real place and a mec
 | `system-bin` | every jinni | places an executable where the printer finds it |
 | `web-location` | every jinni | adds a location block to the stock web server |
 | `kernel-module` | every jinni | places a module and generates the script that loads it |
+| `ui-module` | every jinni | places one web interface module, named after its plugin, in the UI modules directory |
 | `klipper-config` | Klipper printers | links into the Klipper config tree |
 | `moonraker-config` | Klipper printers | links into the Moonraker config tree |
 | `klipper-extra` | Klipper printers | links into Klipper's extras directory |

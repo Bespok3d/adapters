@@ -156,6 +156,13 @@ def test_klipper_jinni_resolves_klipper_placement_classes() -> None:
     )
 
 
+def test_klipper_jinni_places_ui_modules_where_moonraker_serves_them() -> None:
+    assert (
+        _KlipperTestJinni().placement_destination("ui-module", "spools-and-tools.mjs")
+        == "$BESPOK3D_MOONRAKER/ui-modules/spools-and-tools.mjs"
+    )
+
+
 def test_klipper_jinni_resolves_bespok3d_placement_via_the_base_tier() -> None:
     assert _KlipperTestJinni().placement_destination("system-bin", "curl") == "$BESPOK3D/bin/curl"
 
@@ -176,6 +183,13 @@ def test_base_jinni_resolves_the_kernel_module_placement_class() -> None:
     assert (
         _GenericTestJinni().placement_destination("kernel-module", "tun.ko")
         == "$BESPOK3D/lib/modules/tun.ko"
+    )
+
+
+def test_base_jinni_resolves_the_ui_module_placement_class() -> None:
+    assert (
+        _GenericTestJinni().placement_destination("ui-module", "spools-and-tools.mjs")
+        == "$BESPOK3D/ui-modules/spools-and-tools.mjs"
     )
 
 

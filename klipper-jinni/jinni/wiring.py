@@ -18,6 +18,7 @@ from protocol import ActionResult
 
 from . import stale_dentry
 from .compiled_python import remove_compiled_module
+from .folder_owner import make_folders_like_their_parent
 from .reversion_record import WIRING_RECORD, merge_record, reversion
 
 _SYMLINK_ORIG_DIR = "symlink_orig"
@@ -56,7 +57,7 @@ def _displace_existing_destination(destination: Path, backup: Path) -> None:
 
 
 def _place_symlink(source: Path, destination: Path, backup: Path) -> dict[str, str]:
-    destination.parent.mkdir(parents=True, exist_ok=True)
+    make_folders_like_their_parent(destination.parent)
     _displace_existing_destination(destination, backup)
     destination.symlink_to(source)
     return reversion(destination, backup)
@@ -93,7 +94,7 @@ def _unwire_one(destination: Path, backup_root: Path) -> ActionResult:
         if was_our_link:
             destination.unlink()
         if backup.exists() and not destination.exists():
-            destination.parent.mkdir(parents=True, exist_ok=True)
+            make_folders_like_their_parent(destination.parent)
             shutil.move(str(backup), str(destination))
         if was_our_link and not destination.exists():
             remove_compiled_module(destination)

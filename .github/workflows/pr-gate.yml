@@ -3,11 +3,9 @@
 name: pr-gate
 
 # Every pull request runs the shared em-dash and workflow-pinning guards, plus shellcheck, across both
-# adapters in this repo (snapmaker-u1, klipper-jinni). Those guards live in lib_bespok3d, mounted here as
-# a git submodule, so the checkout must fetch it.
-#
-# lib_bespok3d is public, so the submodule fetch needs no secret. The main checkout keeps
-# persist-credentials off, so GITHUB_TOKEN is not left in git config for the fetch to reuse.
+# adapters in this repo (snapmaker-u1, klipper-jinni). Those guards ship in the public npm package
+# @bespok3d/tooling, pinned in package.json, so `npm ci` installs them with no secret. The checkout keeps
+# persist-credentials off, so GITHUB_TOKEN is not left in git config.
 #
 # This gate runs the shared tooling plus the snapmaker-u1 jinni's own pytest suite, not each adapter's
 # full scripts/check.sh. Those scripts are coupled to the whole workspace: klipper-jinni drives the daemon
@@ -30,34 +28,33 @@ jobs:
   gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
-          submodules: false
           persist-credentials: false
 
-      - name: Fetch the shared-tooling submodule
-        run: git submodule update --init --recursive
-
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
+
+      - name: Install the shared gate helpers
+        run: npm ci
 
       - name: Shared tooling (em-dash, workflow-pinning, shellcheck)
         run: |
-          . lib_bespok3d/tooling/gate-lib.sh
+          . "$(npx --no-install b3d-tooling-path)/gate-lib.sh"
           em_dash_check .
           workflow_pinning_check .
           shellcheck_repo .
           gate_summary
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
       # The jinni imports the daemon's protocol package, which is a workspace sibling and not a
       # dependency this repo can install. Fetched after the scans above so they never walk it, and
       # pinned to a commit so a push to the daemon cannot change what this gate executes.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: Bespok3d/daemon
           ref: bb45ed7e88220c91ed67e154ca882ae581df5cb4
@@ -68,7 +65,7 @@ jobs:
         env:
           B3D_DAEMON_DIR: ${{ github.workspace }}/daemon
         run: |
-          . lib_bespok3d/tooling/gate-lib.sh
+          . "$(npx --no-install b3d-tooling-path)/gate-lib.sh"
           b3d_python_tools
           run_check "pytest (jinni)" pytest_in_dir "$(pwd)" snapmaker-u1/jinni/tests
           gate_summary
