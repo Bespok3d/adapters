@@ -57,7 +57,7 @@ the same steps the client serves.
 | `sdk_version` | the SDK version | `ADAPTER_SDK_VERSION` |
 | `client` | where the bundled client sits in the package | `files/client.js` |
 | `picker` | the printer's label and maker | the app does not read it yet; the picker shows the `title` from `manifest.json` |
-| `discovery` | what the printer announces on the network | the app does not read it yet, see [publishing-an-adapter.md](publishing-an-adapter.md) |
+| `discovery` | the rules that tell the app a printer on the network is yours | how to write them: [publishing-an-adapter.md](publishing-an-adapter.md#discovery) |
 | `step_labels` | each step's label, by id | built from the steps, never typed; the app does not read it yet |
 | `adapter.vendor`, `adapter.description` | what the user reads | say what it supports and what it will not touch |
 | `adapter.icon` | the printer's picture | a `data:` URL, because the app refuses remote images |

@@ -48,8 +48,8 @@ const ADAPTER_FACTS = {
   lifecycle: LIFECYCLE,
 }
 
-// The manifest keys this adapter owns; the package's own manifest.json carries the rest. The app's
-// discovery offers this adapter for a device whose vendor or model names the maker, as it always has.
+// The manifest keys this adapter owns; the package's own manifest.json carries the rest. The
+// discovery rules offer this adapter for a device whose vendor or model names the maker.
 export const ADAPTER_MANIFEST_METADATA = {
   sdk_version: ADAPTER_SDK_VERSION,
   client: CLIENT_BUNDLE,

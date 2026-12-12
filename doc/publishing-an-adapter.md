@@ -112,10 +112,35 @@ Every pull request packs every adapter the same way, so a broken package shows u
 
 ### Discovery
 
-Which adapter the app suggests for a discovered printer is decided in the app, from the vendor and
-model the printer announces. Say in your pull request what your printer announces. The maintainer
-adds the match to the app, and that part ships with an app release. Until then your adapter still
-appears in the app's adapter picker, so users can choose it by hand.
+The app finds printers on the network and suggests an adapter for each one. It decides from the
+`discovery` list in your `client/metadata.ts`, so a new or changed list reaches users with your
+adapter release, and no app release is needed.
+
+Each entry in the list is one rule. A rule names one or more of these fields, each with a word:
+
+| Field | What the printer announces |
+| --- | --- |
+| `vendor` | its maker |
+| `model` | its model name |
+| `host` | its network name |
+| `service` | the kind of service it offers, such as `_moonraker._tcp` |
+
+A field matches when what the printer announces contains the word, ignoring upper and lower case. The
+word is plain text, never a pattern. A rule matches when all its fields match, and the adapter is
+offered when any of its rules matches:
+
+```ts
+discovery: [{ vendor: 'snapmaker' }, { model: 'snapmaker' }],
+```
+
+When several adapters match, the app offers the one whose rule says more about the printer: a vendor,
+model or host word counts twice as much as a service word. On a tie, the adapter listed first wins.
+So a rule that only names a service is fine for a generic adapter, and a printer's own adapter still
+beats it.
+
+A rule with no field, a field not in the table, or an empty word makes the list unreadable, and the
+app refuses the whole adapter. A list you leave out means no printer is ever matched to your
+adapter. Users can still choose it by hand in the app's adapter picker.
 
 ## Versions
 

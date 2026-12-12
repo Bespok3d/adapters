@@ -72,7 +72,9 @@ keep a second copy.
   (`min_app_version`) it works with. The build adds what your client declares in
   `client/metadata.ts`.
 - **Why it is there.** Both halves ship together as one signed package, like everything else Bespok3d
-  installs, and reach users without an app release. This is the file that makes it one. Publishing:
+  installs, and reach users without an app release. This is the file that makes it one. The same goes
+  for the `discovery` rules your client declares, which tell the app which printers on the network
+  are yours. Publishing:
   [publishing-an-adapter.md](publishing-an-adapter.md).
 
 ## `testkit/`
