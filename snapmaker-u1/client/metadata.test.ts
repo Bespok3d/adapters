@@ -4,7 +4,7 @@
 // it reads here, so a step the manifest does not name is one the app can neither label nor plan.
 import { describe, expect, it } from 'vitest'
 
-import { ADAPTER_SDK_VERSION } from '@adapter-sdk'
+import { ADAPTER_SDK_VERSION } from '@bespok3d/contract/adapter-sdk'
 
 import { SNAPMAKER_U1_STEPS } from './adapter-client'
 import { LIFECYCLE } from './lifecycle'

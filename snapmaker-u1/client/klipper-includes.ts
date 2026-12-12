@@ -3,7 +3,7 @@
 // The one place that writes a bespok3d include line into the printer's own klipper and moonraker
 // config. Enrollment does it once and switching bespok3d back on does it again, so both go through
 // here; the jinni owns the same edit on the device side, for the times there is a daemon to ask.
-import type { AdapterPrinter } from '@adapter-sdk'
+import type { AdapterPrinter } from '@bespok3d/contract/adapter-sdk'
 
 import { PATHS } from './paths'
 

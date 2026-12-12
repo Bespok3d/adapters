@@ -4,7 +4,7 @@
 // sandbox: the jinni out of this adapter's own package, the daemon out of the daemon package the app
 // ships. The app checked both packages before the client runs, so what is read here is what the
 // signature covered.
-import type { AdapterSdk } from '@adapter-sdk'
+import type { AdapterSdk } from '@bespok3d/contract/adapter-sdk'
 
 import type { KeptManifest } from './machinery-manifests'
 import type { PayloadSource } from './package-deploy'

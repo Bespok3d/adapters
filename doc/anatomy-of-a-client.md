@@ -13,11 +13,11 @@ This page assumes you have read [anatomy-of-an-adapter.md](anatomy-of-an-adapter
 ## The client may import exactly one thing
 
 ```typescript
-import { registerAdapter, connect, shellQuote } from '@adapter-sdk'
+import { registerAdapter, connect, shellQuote } from '@bespok3d/contract/adapter-sdk'
 ```
 
-- **What it is.** `@adapter-sdk` is the app's adapter loader surface: the register function, the SSH
-  transport, the package readers, and the types below. That alias is the whole vocabulary available to
+- **What it is.** `@bespok3d/contract/adapter-sdk` is the app's adapter loader surface: the register function, the SSH
+  transport, the package readers, and the types below. That package is the whole vocabulary available to
   you.
 - **Why it is there.** It is a promise in both directions. You never break when the app is refactored,
   and the app never breaks because an adapter reached somewhere it should not have. An import of

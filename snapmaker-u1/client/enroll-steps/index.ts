@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { AdapterClientStep } from '@adapter-sdk'
+import type { AdapterClientStep } from '@bespok3d/contract/adapter-sdk'
 
 import { uploadAdapterJinni } from '../jinni-deploy'
 

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { AdapterClientStep, AdapterSdk } from '@adapter-sdk'
+import type { AdapterClientStep, AdapterSdk } from '@bespok3d/contract/adapter-sdk'
 
 import { stepPatchS90lmd } from './enroll-steps/stock-integration'
 import { rebootPrinter } from './enroll-steps/write-layer'

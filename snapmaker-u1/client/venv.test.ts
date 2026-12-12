@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
 
-import type { AdapterSdk } from '@adapter-sdk'
+import type { AdapterSdk } from '@bespok3d/contract/adapter-sdk'
 
 import { removeLegacyWheelMarker, syncVenvDeps } from './venv'
 import { BESPOK3D, DAEMON_BASE } from './paths'

@@ -4,7 +4,7 @@
 // what lands on the printer is exactly what the signature covered, and an install only ever removes
 // the entries the package itself owns. The files travel in one tar archive into the printer's own tar:
 // one transfer however many files, where one transfer per file cost over a minute.
-import type { AdapterSdk } from '@adapter-sdk'
+import type { AdapterSdk } from '@bespok3d/contract/adapter-sdk'
 
 import { parseHashList, payloadChanges, remoteHashCommand, topLevelEntries } from './payload-hashes'
 import type { HashesByPath } from './payload-hashes'

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { AdapterPrinter, AdapterSdk, AdapterStepContext } from '@adapter-sdk'
+import type { AdapterPrinter, AdapterSdk, AdapterStepContext } from '@bespok3d/contract/adapter-sdk'
 
 import { BESPOK3D, DAEMON_BASE, PRINTER_DATA } from '../paths'
 import { patchNginx, patchS90lmd } from '../stock-patches'

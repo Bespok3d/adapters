@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 
-import type { AdapterPrinter } from '@adapter-sdk'
+import type { AdapterPrinter } from '@bespok3d/contract/adapter-sdk'
 
 import { SNAPMAKER_U1_STEPS } from './adapter-client'
 import { ENROLL_STEPS, OP_STEPS } from './enroll-steps'

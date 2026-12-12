@@ -18,8 +18,8 @@ come from the npm package `@bespok3d/tooling`, pinned in `package.json` (not ada
 - `snapmaker-u1/`: the Snapmaker U1 adapter, in two halves.
   - A TypeScript **client** (`client/`): the app-side half. It discovers the printer, runs enrollment,
     deploys the daemon over SSH, seeds the access-control list, and drives device operations. It is
-    written against `@adapter-sdk` (the adapter SDK in `ts/adapter-sdk` of the `lib_bespok3d` checked out
-    beside this repo in the workspace), never against app internals. It is bundled
+    written against `@bespok3d/contract/adapter-sdk` (the adapter SDK, published from `lib_bespok3d` and
+    pinned in `snapmaker-u1/package.json`), never against app internals. It is bundled
     into the adapter package and runs in the app's adapter sandbox.
   - A Python **jinni** (`jinni/`): the on-device half. It carries U1 device knowledge (board facts,
     kernel-module loading, device health, the `lmd` display control) and actuates what the daemon asks
@@ -34,7 +34,7 @@ come from the npm package `@bespok3d/tooling`, pinned in `package.json` (not ada
   knowledge.** A concrete device fact (a Klipper init path, a board name, a kernel vermagic, an `lmd`
   detail) belongs in a jinni, never in the daemon's generic `core`. If the daemon needs the printer to do
   something device-specific, it delegates to the jinni; it does not learn the device fact itself.
-- **The client reaches the app only through `@adapter-sdk`.** That alias IS the SDK the sandbox
+- **The client reaches the app only through `@bespok3d/contract/adapter-sdk`.** That package IS the SDK the sandbox
   serves: printer calls, package reads, progress and log. Do not import app internals or Node modules
   from the client; the sandbox has neither. Its page is not a secure context, so it has no
   `crypto.subtle` either: a file's sha256 comes from the signed manifest.
@@ -74,8 +74,8 @@ come from the npm package `@bespok3d/tooling`, pinned in `package.json` (not ada
    and run `bash scripts/check.sh`. This repo's gate is NOT hermetic; it reaches workspace siblings, so a
    bare clone of only this repo cannot go green until they are present:
    - First: `npm ci` from the repo root (the shared detectors ship in the `@bespok3d/tooling` package).
-   - `snapmaker-u1`: the client is written against `@adapter-sdk`, so it needs `lib_bespok3d` checked
-     out as a workspace sibling, and its own node toolchain (`npm ci` inside `snapmaker-u1/`); the jinni
+   - `snapmaker-u1`: the client needs its own node toolchain (`npm ci` inside `snapmaker-u1/`), which
+     installs the adapter SDK it is written against; the jinni
      needs the `daemon` and `klipper-jinni` checked out (its mypy path). The gate runs a size ratchet on
      both halves, eslint + tsc + vitest on the client, ruff + mypy + pytest on the jinni, plus the
      shared detectors.

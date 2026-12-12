@@ -400,7 +400,7 @@ ticked one is why review exists.
 
 **The client**
 
-- [ ] It imports from `@adapter-sdk` and nothing else.
+- [ ] It imports from `@bespok3d/contract/adapter-sdk` and nothing else.
 - [ ] Every enroll step is idempotent, proven by enrolling the same printer twice.
 - [ ] `verifyEnrolled` answers both questions.
 - [ ] No path or version is typed in the client.

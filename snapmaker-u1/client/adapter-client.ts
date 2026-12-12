@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { ADAPTER_SDK_VERSION } from '@adapter-sdk'
-import type { AdapterClient, AdapterClientStep } from '@adapter-sdk'
+import { ADAPTER_SDK_VERSION } from '@bespok3d/contract/adapter-sdk'
+import type { AdapterClient, AdapterClientStep } from '@bespok3d/contract/adapter-sdk'
 
 import { DAEMON_CHECK_STEPS } from './daemon-checks'
 import { ENROLL_STEPS, OP_STEPS } from './enroll-steps'

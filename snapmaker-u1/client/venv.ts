@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { AdapterPrinter, AdapterSdk } from '@adapter-sdk'
+import type { AdapterPrinter, AdapterSdk } from '@bespok3d/contract/adapter-sdk'
 
 import { shellArguments } from './shell-arguments'
 import { shellQuote } from './shell-quote'

@@ -4,7 +4,7 @@
 // send the printer. The expected commands are the ones the 0.7.7 app sent from its own printer ops.
 import { describe, expect, it } from 'vitest'
 
-import type { AdapterClientStep } from '@adapter-sdk'
+import type { AdapterClientStep } from '@bespok3d/contract/adapter-sdk'
 
 import { SNAPMAKER_U1_STEPS } from './adapter-client'
 import { ENROLL_STEPS } from './enroll-steps'

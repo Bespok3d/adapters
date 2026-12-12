@@ -4,7 +4,7 @@
 // used for them.
 import { describe, expect, it } from 'vitest'
 
-import type { AdapterClientStep, AdapterLogLevel, AdapterSdk } from '@adapter-sdk'
+import type { AdapterClientStep, AdapterLogLevel, AdapterSdk } from '@bespok3d/contract/adapter-sdk'
 
 import { DAEMON_CHECK_STEPS, daemonDiagnosisCommand } from './daemon-checks'
 import { fakePrinter } from './testing/fake-printer'

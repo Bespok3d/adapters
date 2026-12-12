@@ -3,8 +3,8 @@
 // What the app knows about this adapter before it runs any of it: the picker entry, how a discovered
 // printer is matched to it, and the adapter facts the app shows and plans with. The build writes this
 // into the package manifest, so the client's steps and the manifest's step lists come from one place.
-import { ADAPTER_SDK_VERSION } from '@adapter-sdk'
-import type { AdapterClientStep } from '@adapter-sdk'
+import { ADAPTER_SDK_VERSION } from '@bespok3d/contract/adapter-sdk'
+import type { AdapterClientStep } from '@bespok3d/contract/adapter-sdk'
 
 import { SNAPMAKER_U1_STEPS } from './adapter-client'
 import { ENROLL_STEPS } from './enroll-steps'

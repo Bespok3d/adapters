@@ -10,10 +10,7 @@
     "skipLibCheck": true,
     "verbatimModuleSyntax": true,
     "resolveJsonModule": true,
-    "isolatedModules": true,
-    "paths": {
-      "@adapter-sdk": ["../../lib_bespok3d/ts/adapter-sdk/index.ts"]
-    }
+    "isolatedModules": true
   },
   "include": ["client/**/*.ts"],
   "exclude": ["client/**/*.test.ts", "client/testing/**"]

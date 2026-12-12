@@ -26,7 +26,8 @@ documentation set covers what an adapter is, what each half does, how to build o
 - **`snapmaker-u1/`**: the Snapmaker U1 adapter, in two halves.
   - A TypeScript **client** (`client/`): the app-side half. It discovers the printer, runs enrollment,
     deploys the daemon over SSH, seeds the access-control list, and drives device operations. It is
-    written against `@adapter-sdk`, the app's adapter loader surface, never against app internals.
+    written against `@bespok3d/contract/adapter-sdk`, the app's adapter loader surface, never against
+    app internals.
   - A Python **jinni** (`jinni/`): the on-device half. It carries U1 device knowledge (board facts,
     kernel-module loading, device health, the `lmd` display control) and actuates on the printer what
     the daemon asks for.
@@ -42,7 +43,7 @@ device knowledge. A concrete device fact (a Klipper init path, a board name, a k
 printer to do something device-specific, it delegates to the jinni rather than learning the device
 fact itself.
 
-On the app side, the client reaches the app only through `@adapter-sdk`. That alias is the app's
+On the app side, the client reaches the app only through `@bespok3d/contract/adapter-sdk`. That package is the app's
 adapter loader surface; the client never imports app internals.
 
 ## Layout
@@ -76,8 +77,8 @@ cross-repo dependency:
 
 - The Python jinni speaks the daemon's `protocol` package, so the gate needs the `daemon` repo checked
   out next to `adapters/`.
-- The TypeScript client is written against `@adapter-sdk`, the app's adapter loader, so its gate needs
-  the `Bespok3d-desktop` app repo checked out too, and uses its node toolchain.
+- The TypeScript client is written against `@bespok3d/contract/adapter-sdk`, the app's adapter loader,
+  installed by `npm ci` inside `snapmaker-u1/`.
 
 The gate also needs the shared gate helpers installed. Run `npm ci` once from the repo root.
 

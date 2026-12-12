@@ -5,7 +5,7 @@
 // the 0.7.7 client itself, so a drift here is a change in what reaches the printer.
 import { describe, expect, it } from 'vitest'
 
-import type { AdapterSdk, AdapterStepContext } from '@adapter-sdk'
+import type { AdapterSdk, AdapterStepContext } from '@bespok3d/contract/adapter-sdk'
 
 import { stepEnrollDaemonKey, stepGenerateDaemonCert } from './enroll-steps/app-link'
 import { stepDeployDaemon, stepRefreshDaemonVenv } from './enroll-steps/daemon-install'

@@ -9,9 +9,9 @@ name: pr-gate
 #
 # This gate runs the shared tooling plus the snapmaker-u1 jinni's own pytest suite, not each adapter's
 # full scripts/check.sh. Those scripts are coupled to the whole workspace: klipper-jinni drives the daemon
-# core over a socket, and snapmaker-u1's client half is written against the adapter SDK in lib_bespok3d,
-# which its check.sh reaches as a workspace sibling. A single-repo runner has neither, so the coupled
-# suite cannot run here yet; this gate delivers the shared-tooling and jinni-test reach in the meantime.
+# core over a socket, and snapmaker-u1's mypy step type-checks the jinni against the daemon and
+# klipper-jinni sources. A single-repo runner has neither, so the coupled suite cannot run here yet;
+# this gate delivers the shared-tooling and jinni-test reach in the meantime.
 # The jinni suite stages the adapter package, which bundles the client, so it needs the client's node
 # toolchain installed first.
 #

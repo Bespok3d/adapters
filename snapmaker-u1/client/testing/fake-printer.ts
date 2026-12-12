@@ -4,7 +4,7 @@
 // commands the steps send and reads the tar archive the way the printer's own tar does. Every call the
 // client makes on the SDK is logged in order, so a test can hold a step's command sequence against the
 // one 0.7.7 sent, and can also see what landed, whatever way it got there.
-import type { AdapterLogLevel, AdapterSdk } from '@adapter-sdk'
+import type { AdapterLogLevel, AdapterSdk } from '@bespok3d/contract/adapter-sdk'
 
 import { adapterPackageFiles, daemonPackageFiles } from './fake-packages'
 import type { PackageRelease } from './fake-packages'

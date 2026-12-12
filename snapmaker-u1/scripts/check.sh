@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The snapmaker-u1 adapter's own gate. The adapter is one repo with two halves: a TypeScript client
 # and a Python jinni. The Python half runs on the shared toolchain, so it no longer needs the
-# daemon's venv built. The TS half is written against @adapter-sdk, which lives in lib_bespok3d, and
-# runs on this directory's own node toolchain (npm ci), so the app repo is not needed. Exits non-zero
+# daemon's venv built. The TS half is written against @bespok3d/contract/adapter-sdk and runs on this
+# directory's own node toolchain (npm ci), which installs it, so no sibling repo is needed. Exits non-zero
 # on any failure.
 set -uo pipefail
 
