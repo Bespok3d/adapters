@@ -13,6 +13,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const METADATA_ENTRY = 'client/metadata.ts'
+const PACKAGE_MANIFEST = 'manifest.json'
 const METADATA_EXPORT = 'ADAPTER_MANIFEST_METADATA'
 
 export function releasedManifest(packageManifest, declaredMetadata) {
@@ -50,10 +51,11 @@ async function declaredMetadata(adapterDir) {
 }
 
 export async function adapterReleasedManifest(adapterDir) {
+  if (!existsSync(join(adapterDir, PACKAGE_MANIFEST))) return { problem: `has no ${PACKAGE_MANIFEST}` }
   if (!existsSync(join(adapterDir, METADATA_ENTRY))) return { problem: `has no ${METADATA_ENTRY}` }
   const metadata = await declaredMetadata(adapterDir)
   if (metadata === undefined) return { problem: `exports no ${METADATA_EXPORT} from ${METADATA_ENTRY}` }
-  const packageManifest = JSON.parse(readFileSync(join(adapterDir, 'manifest.json'), 'utf-8'))
+  const packageManifest = JSON.parse(readFileSync(join(adapterDir, PACKAGE_MANIFEST), 'utf-8'))
 
   return { manifest: releasedManifest(packageManifest, metadata) }
 }

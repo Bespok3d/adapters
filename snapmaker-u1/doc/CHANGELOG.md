@@ -45,6 +45,12 @@ moved to the daemon, where that script lives. Nothing changes on the printer.
 The publishing guide now says how an adapter reaches users today: one signed package, picked up by
 the app without an app release.
 
+A release of an adapter with no manifest.json now stops with one line saying the file is missing,
+instead of a crash report.
+
+The guide to writing an adapter's client now describes the client as the app runs it today: the steps
+it serves, the facts it declares for the manifest, and the steps the app asks for by name.
+
 ## 0.3.0
 
 A plugin can now add a small module to the printer's web interface. The printer says it can take

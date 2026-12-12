@@ -83,8 +83,8 @@ no reason they can see.
 | --- | --- | --- |
 | Is the root filesystem writable | If yes, a whole class of work disappears | `capability_flags` |
 | If not: is there an overlay, and how is it unlocked | Without unlocking, everything you install vanishes at the next reboot while appearing to work now | an enroll step, plus the `overlay` flag |
-| Does unlocking need a reboot | If yes, enrollment has to reboot and wait for the printer to come back | an enroll step and a reconnect helper |
-| How to tell, at any later moment, that the write layer is still intact | This is what tells the app a firmware update has quietly broken the printer's setup | `verifyEnrolled` |
+| Does unlocking need a reboot | If yes, enrollment has to reboot and wait for the printer to come back | an enroll step that waits with `sdk.printer.waitBack()` |
+| How to tell, at any later moment, that the write layer is still intact | This is what tells the app a firmware update has quietly broken the printer's setup | the `verify-enrolled` step |
 
 Write a file, reboot, look for the file. Do not trust documentation on this one.
 
@@ -172,7 +172,7 @@ say so in your pull request rather than working around it.
 | Whether WiFi credentials survive a reboot, and where they are actually stored | On the U1 they live only in the write layer, so unlocking it can lose the printer from the network mid enrollment | an enroll step |
 | Whether stale DHCP state prevents reconnection after a reboot | This turns "reboot and continue" into "the printer never comes back" | an enroll step |
 | How the printer announces itself for discovery, and the MAC it uses | The app finds printers by announcement, never by a remembered address | discovery |
-| How long the printer takes to come back after a reboot | Your reconnect wait has to be longer than the truth, not longer than your patience | a reconnect helper |
+| How long the printer takes to come back after a reboot | Your wait has to be longer than the truth, not longer than your patience | `adapter.restart_seconds`, and the `sdk.printer.waitBack()` call |
 
 ## Hardware
 
@@ -289,7 +289,8 @@ covers. Run `bash <your-printer>/scripts/check.sh`.
 
 ## Step 1: the entry module
 
-`client/<your-printer>.ts` builds the definition and calls `registerAdapter`. Fields are listed in
+`client/<your-printer>.ts` calls `serveAdapter` with your client, and `client/metadata.ts` declares
+the facts the release writes into the manifest. Both are described in
 [anatomy-of-a-client.md](anatomy-of-a-client.md). Read the jinni version from `version.json` and the
 paths from `paths.json`. Type neither of them.
 
@@ -307,7 +308,7 @@ this order:
 1. **Refuse to start when you should not.** Confirm it is the printer you think, and that it is not
    printing.
 2. **Make writes stick.** Unlock the write layer, protect anything the unlock could lose, reboot and
-   reconnect if the unlock demands it.
+   wait with `sdk.printer.waitBack()` if the unlock demands it.
 3. **Make the network dependable.** Clear whatever stale state stops the printer coming back.
 4. **Create the workspace.** One tree you own, on storage that survives a vendor update.
 5. **Get started at boot.** Install the dispatcher, or extend the vendor script that can call it.
@@ -318,20 +319,22 @@ this order:
 
 Rules, restated because they are where adapters go wrong:
 
-- Every step is idempotent. Each gets a fresh SSH session, is retried on connection failure, and can
+- Every step is idempotent. It is retried on a new SSH session after a connection failure, and can
   be re-run when a user retries from a later step.
 - Never paste a value into a shell command. Quote it.
 - Labels and details are read by a user who does not know what a jinni is. No file names, no
   mechanism, no jargon.
 
-## Step 4: `verifyEnrolled`
+## Step 4: `verify-enrolled`
 
 Set up, and still able to keep new writes. Both. See
 [anatomy-of-a-client.md](anatomy-of-a-client.md).
 
-## Step 5: any operations
+## Step 5: the steps the app asks for by id
 
-`opSteps`, for work that is not enrollment. Updating the printer half is the usual one.
+Updating the printer half, starting the daemon and the rest. The list is in
+[anatomy-of-a-client.md](anatomy-of-a-client.md). The lifecycle steps are yours to name: list their
+ids in `adapter.lifecycle` in `metadata.ts`.
 
 ## Step 6: tests
 
@@ -403,7 +406,7 @@ ticked one is why review exists.
 
 - [ ] It imports from `@bespok3d/contract/adapter-sdk` and nothing else.
 - [ ] Every enroll step is idempotent, proven by enrolling the same printer twice.
-- [ ] `verifyEnrolled` answers both questions.
+- [ ] `verify-enrolled` answers both questions.
 - [ ] No path or version is typed in the client.
 - [ ] Every label and detail is written for a user, not for us.
 

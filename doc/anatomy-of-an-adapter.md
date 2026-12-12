@@ -25,7 +25,7 @@ adapter for a discovered printer. Use lower case with hyphens: `snapmaker-u1`.
 
 ## The client
 
-- **What it is.** A TypeScript module that registers itself with the app at load and then owns two
+- **What it is.** A TypeScript module the app runs in a sandbox, serving the steps that own two
   things: turning a stock printer into an enrolled one over SSH, and the device operations the app can
   offer afterwards.
 - **Why it is there.** Before enrollment the printer has nothing of ours on it, so the only tool

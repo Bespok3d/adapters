@@ -127,7 +127,7 @@ None of that works unless your jinni tells the truth.
 - **Nothing you do may leave the printer unable to print.** The daemon strips off a change that breaks
   Klipper or Moonraker, and it can only strip back to a printer that still works.
 
-The client half holds the other end of this. `verifyEnrolled` is what tells the app a printer needs
+The client half holds the other end of this. Its `verify-enrolled` step is what tells the app a printer needs
 repairing at all, and it has to answer both halves of the question: is our setup here, and will it
 still be here after a reboot.
 

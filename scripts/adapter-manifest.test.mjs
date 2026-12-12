@@ -1,7 +1,12 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 import { adapterManifestProblem } from './adapter-manifest.mjs'
 import { releasedManifest } from './released-manifest.mjs'
@@ -63,5 +68,33 @@ describe('the released adapter manifest', () => {
     const unserved = { ...metadata, adapter: { ...metadata.adapter, lifecycle } }
 
     assert.equal(adapterManifestProblem(releasedManifest(packageManifest(), unserved)), 'names a step reflash its client does not serve')
+  })
+})
+
+const WRITE_RELEASED_MANIFEST = fileURLToPath(new URL('./write-released-manifest.mjs', import.meta.url))
+
+function adapterWithoutManifest() {
+  const adapterDir = mkdtempSync(join(tmpdir(), 'adapter-without-manifest-'))
+
+  mkdirSync(join(adapterDir, 'client'))
+  writeFileSync(join(adapterDir, 'client', 'metadata.ts'), 'export const ADAPTER_MANIFEST_METADATA = {}\n')
+
+  return adapterDir
+}
+
+describe('releasing an adapter with no manifest.json', () => {
+  it('stops with one line naming the missing file', () => {
+    const adapterDir = adapterWithoutManifest()
+
+    try {
+      const release = spawnSync(process.execPath, [WRITE_RELEASED_MANIFEST, adapterDir, join(adapterDir, 'out.json')], {
+        encoding: 'utf-8',
+      })
+
+      assert.equal(release.status, 1)
+      assert.match(release.stderr, /^The adapter adapter-without-manifest-\w+ has no manifest\.json\.\n$/)
+    } finally {
+      rmSync(adapterDir, { recursive: true, force: true })
+    }
   })
 })

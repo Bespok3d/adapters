@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Writes the manifest an adapter's release ships, the one the pull-request check judges:
 //   node scripts/write-released-manifest.mjs <adapter-dir> <out-file>
-// Exits 1 naming the problem when the adapter declares no facts to merge.
+// Exits 1 naming the problem when the adapter has no manifest or declares no facts to merge.
 import { writeFileSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 
