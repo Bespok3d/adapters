@@ -16,7 +16,7 @@
 set -euo pipefail
 
 DAEMON_REPOSITORY="https://github.com/Bespok3d/daemon.git"
-DAEMON_COMMIT="5077f7c84f4434ce368eff61253093fda2c62f8a"
+DAEMON_COMMIT="d1e03ec385787fdc8432fd704ae77627381d1cd3"
 
 if [ -n "${B3D_DAEMON_DIR:-}" ]; then
     case "$B3D_DAEMON_DIR" in

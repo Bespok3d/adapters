@@ -95,6 +95,7 @@ Write a file, reboot, look for the file. Do not trust documentation on this one.
 | Which init system: systemd, busybox init, something vendor made | It decides whether a service is a unit file, a numbered script, or something else | `render_service_script` |
 | Whether a script you add is actually run at boot | On some printers the boot sequence is fixed before your filesystem is even mounted, so a new script is never seen | an enroll step |
 | If not: which existing vendor script can be extended to call ours | This is the hook, and it must be extended additively so a vendor update does not silently drop it | an enroll step |
+| Which users exist on the firmware (`/etc/passwd`) | A plugin's service may ask to run as a user class, and each class you map must be a real user here | `runas_users` |
 | The order things start in, and where in it we must sit | Starting before the network or before Klipper produces failures that look random | your service scripts |
 
 On the Snapmaker U1 the boot sequence expands its script list before the write layer is mounted, so a

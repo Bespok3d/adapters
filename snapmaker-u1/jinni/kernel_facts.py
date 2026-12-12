@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Read the running kernel's version magic from a loaded module (ground truth for a .ko build).
+"""Read the running kernel's release and its version magic (ground truth for a .ko build).
 
 `uname -r` gives the release but not the full magic string (`... SMP preempt mod_unload aarch64`)
 the kernel checks at insmod. The authoritative magic lives on any already-loaded module, since it
@@ -12,6 +12,16 @@ from pathlib import Path
 
 _TIMEOUT_S = 3
 _LOADED_MODULES = Path("/proc/modules")
+
+
+def running_release() -> str:
+    """The running kernel release from `uname -r`, or 'unknown'."""
+    try:
+        done = subprocess.run(["uname", "-r"],
+                              capture_output=True, text=True, timeout=_TIMEOUT_S, check=False)
+        return done.stdout.strip() or "unknown"
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return "unknown"
 
 
 def running_vermagic() -> str:

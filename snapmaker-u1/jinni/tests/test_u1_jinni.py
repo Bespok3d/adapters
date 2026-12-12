@@ -18,6 +18,11 @@ from protocol import DeviceHealth, ServiceHealth
 _PATHS_FILE = Path(bespok3d_jinni.__file__).resolve().parent / "paths.json"
 _VERSION_FILE = Path(bespok3d_jinni.__file__).resolve().parent / "version.json"
 _EXECUTABLE_MODE = 0o755
+# Checked against the U1 firmware's /etc/passwd: lava runs Klipper, www-data runs nginx.
+_U1_RUNAS_USERS = {
+    "klipper": "lava", "default": "lava", "web": "www-data", "service": "daemon",
+    "unprivileged": "nobody", "guest": "nobody", "nobody": "nobody",
+}
 _SLEEP_AND_WAKE_LOG = (
     "[  610.204511] rockchip-vop2 ff400000.vop: *ERROR* wait win close timeout\n"
     "[  611.204617] rockchip-vop2 ff400000.vop: *ERROR* wait for vp0 dsp_hold timeout\n"
@@ -65,8 +70,13 @@ def test_paths_expose_site_packages_and_service_logs() -> None:
 
 def test_capability_flags_advertise_the_u1_supported_mechanisms() -> None:
     assert SnapmakerU1Jinni().capability_flags() == {
-        "overlay", "managed-service", "lmd-control", "kernel-modules", "ui-modules"
+        "overlay", "managed-service", "lmd-control", "kernel-modules", "ui-modules",
+        *(f"runas:{runas_class}" for runas_class in _U1_RUNAS_USERS),
     }
+
+
+def test_each_runas_class_runs_as_its_u1_user() -> None:
+    assert SnapmakerU1Jinni().runas_users() == _U1_RUNAS_USERS
 
 
 def test_restart_command_maps_each_hook_to_a_u1_command() -> None:
@@ -143,17 +153,23 @@ def test_variant_facts_report_the_u1_selection_dimensions() -> None:
 
 def test_kernel_release_reads_uname(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
-        bespok3d_jinni.subprocess, "run",
+        bespok3d_jinni.kernel_facts.subprocess, "run",
         lambda *args, **kwargs: subprocess.CompletedProcess(args, 0, stdout="6.1.99\n", stderr=""),
     )
     assert SnapmakerU1Jinni().kernel_release() == "6.1.99"
 
 
-def test_kernel_release_is_unknown_when_uname_fails(monkeypatch: pytest.MonkeyPatch) -> None:
-    def boom(*args: object, **kwargs: object) -> object:
-        raise OSError("uname unavailable")
+@pytest.mark.parametrize("uname_failure", [
+    OSError("uname unavailable"),
+    UnicodeDecodeError("ascii", b"\xff", 0, 1, "uname printed bytes the locale cannot decode"),
+])
+def test_kernel_release_is_unknown_when_uname_fails(
+    monkeypatch: pytest.MonkeyPatch, uname_failure: Exception,
+) -> None:
+    def failing_uname(*args: object, **kwargs: object) -> object:
+        raise uname_failure
 
-    monkeypatch.setattr(bespok3d_jinni.subprocess, "run", boom)
+    monkeypatch.setattr(bespok3d_jinni.kernel_facts.subprocess, "run", failing_uname)
     assert SnapmakerU1Jinni().kernel_release() == "unknown"
 
 

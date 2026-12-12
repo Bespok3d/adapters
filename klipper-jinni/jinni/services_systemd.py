@@ -20,6 +20,7 @@ freshly registered unit is otherwise invisible to systemd until reloaded.
 """
 from typing import Any
 
+from .runas import ROOT_USER, Runas
 from .services import Services
 
 SERVICE_UNIT_DIR = "/etc/systemd/system"
@@ -39,7 +40,7 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=__EXEC__
+__USER__ExecStart=__EXEC__
 Restart=on-failure
 StandardOutput=append:__LOG__
 StandardError=append:__LOG__
@@ -55,7 +56,13 @@ def _in_kernel_name(name: str) -> str:
     return name.replace("-", "_")
 
 
-class SystemdServices(Services):
+def _user_line(user: str) -> str:
+    """systemd starts a unit as root unless told otherwise. It opens the `append:` log itself, as
+    root, so a `User=` line is all a non-root service needs."""
+    return "" if user == ROOT_USER else f"User={user}\n"
+
+
+class SystemdServices(Runas, Services):
     """Registration and deregistration are the SysV shapes inherited from `Services`; only where an
     entry lives and the words that drive it differ."""
 
@@ -89,6 +96,7 @@ class SystemdServices(Services):
         return (
             _SERVICE_UNIT_TEMPLATE
             .replace("__NAME__", name)
+            .replace("__USER__", _user_line(self.service_user(service)))
             .replace("__EXEC__", exec_line)
             .replace("__LOG__", f"{data_root}/var/log/{name}.log")
         )

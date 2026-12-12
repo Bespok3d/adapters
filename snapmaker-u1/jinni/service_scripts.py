@@ -9,13 +9,16 @@ script the daemon places at startup. Template-fill only: the scripts are real sh
 from pathlib import Path
 from typing import Any
 
+from jinni.runas import ROOT_USER
 from protocol import ControlScript
 
 _SERVICE_TEMPLATE = Path(__file__).resolve().parent / "service.sh"
 _LMD_CONTROL_TEMPLATE = Path(__file__).resolve().parent / "lmd-control.sh"
 
 
-def render_service_script(service: dict[str, Any], paths: dict[str, str]) -> str:
+def render_service_script(service: dict[str, Any], paths: dict[str, str], user: str) -> str:
+    """`user` is the real user the service runs as; root leaves `RUNAS` empty, so the script starts
+    the service exactly as it always has."""
     name = service["name"]
     data_root = paths["BESPOK3D"]
     exec_line = " ".join([service["command"], *service.get("args", [])]).strip()
@@ -23,6 +26,7 @@ def render_service_script(service: dict[str, Any], paths: dict[str, str]) -> str
         _SERVICE_TEMPLATE.read_text()
         .replace("__PIDFILE__", f"{data_root}/run/{name}.pid")
         .replace("__LOG__", f"{data_root}/var/log/{name}.log")
+        .replace("__RUNAS__", "" if user == ROOT_USER else user)
         .replace("__EXEC__", exec_line)
         .replace("__NAME__", name)
     )

@@ -146,7 +146,33 @@ The Snapmaker U1 advertises five:
 | `kernel-modules` | modules can be loaded on this kernel |
 | `ui-modules` | the printer's web interface loads the UI modules plugins place |
 
+It also advertises one `runas:<class>` flag for each user class it can run a service as.
+
 Advertise what you have tested on hardware. Nothing else.
+
+## Who a service runs as
+
+A plugin's service may name a user class in `runas`: `klipper`, `default`, `web`, `service`,
+`unprivileged`, `guest`, `nobody` or `root`. It never names a real user. Your jinni maps each class
+to a real user on your printer, in `runas_users`, and advertises `runas:<class>` for each one it maps.
+A service with no `runas`, or with `root`, runs as root and needs no flag. The daemon refuses to
+install a plugin whose class your printer does not advertise, and `service_user` refuses it again
+when the service script is written, so a service never silently runs as root.
+
+Every Klipper printer maps `klipper` and `default` to the user Klipper runs as (`RUNTIME_USER` in
+your paths). Add the other classes only once you know the user exists on your firmware. The Snapmaker
+U1 maps:
+
+| Class | User |
+| --- | --- |
+| `klipper`, `default` | `lava` |
+| `web` | `www-data` |
+| `service` | `daemon` |
+| `unprivileged`, `guest`, `nobody` | `nobody` |
+
+Your service script must start the program as that user and still let it write its log. On the U1,
+`start-stop-daemon -c` switches the user, and the log is handed to that user first, because the
+program, not root, opens it.
 
 ## Destination classes: the vocabulary you map
 

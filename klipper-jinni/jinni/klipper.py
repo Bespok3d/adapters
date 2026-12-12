@@ -23,10 +23,12 @@ from .layout import KLIPPER_PATH_KEYS
 from .printer_comms import klippy_subscribe
 from .probing import KlipperProbing
 from .realization import KlipperRealization
+from .runas import KlipperRunas
 
 
 class KlipperPrinterJinni(
-    KlipperRealization, KlipperFacts, KlipperProbing, KlipperHealth, KlipperIntegration, Jinni,
+    KlipperRealization, KlipperFacts, KlipperProbing, KlipperHealth, KlipperIntegration,
+    KlipperRunas, Jinni,
 ):
     KLIPPER_PATH_KEYS = KLIPPER_PATH_KEYS
 

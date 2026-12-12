@@ -6,9 +6,10 @@ Shipped with the adapter and installed next to the daemon, which loads it via `m
 a klipper printer, so it extends `KlipperPrinterJinni` (the klipper path contract + facts) and
 overrides only the genuinely U1-specific facts and service vocabulary. The logic-bearing concerns it
 would otherwise mix in live in their own modules next to this one: wifi self-heal (wifi_watchdog),
-the boot check of the screen's Wi-Fi (screen_wifi), service-script rendering (service_scripts), and
-failure diagnosis (device_health). This class is the composition root: it declares the device's
-facts and wires those concerns to the contract methods. Boot scripts keep the base SysV answer.
+the boot check of the screen's Wi-Fi (screen_wifi), service-script rendering (service_scripts), the
+users behind the runas classes (runas_users), and failure diagnosis (device_health). This class
+is the composition root: it declares the device's facts and wires those concerns to the contract
+methods. Boot scripts keep the base SysV answer.
 """
 import json
 import subprocess
@@ -24,6 +25,7 @@ import module_scripts
 import screen_stuck
 import service_scripts
 from device_health import diagnose_broker
+from runas_users import U1_FIXED_USERS
 from screen_wifi import screen_wifi_check
 from wifi_watchdog import wifi_watchdog
 
@@ -85,14 +87,7 @@ class SnapmakerU1Jinni(KlipperPrinterJinni):
         return board.board_class()
 
     def kernel_release(self) -> str:
-        try:
-            result = subprocess.run(
-                ["uname", "-r"],
-                capture_output=True, text=True, timeout=_DEVICE_FACT_TIMEOUT_S, check=False,
-            )
-            return result.stdout.strip() or "unknown"
-        except Exception:
-            return "unknown"
+        return kernel_facts.running_release()
 
     def kernel_vermagic(self) -> str:
         return kernel_facts.running_vermagic()
@@ -113,7 +108,11 @@ class SnapmakerU1Jinni(KlipperPrinterJinni):
         return data["jinni_version"]
 
     def capability_flags(self) -> set[str]:
-        return {"overlay", "managed-service", "lmd-control", "kernel-modules", "ui-modules"}
+        mechanisms = {"overlay", "managed-service", "lmd-control", "kernel-modules", "ui-modules"}
+        return mechanisms | super().capability_flags()
+
+    def runas_users(self) -> dict[str, str]:
+        return {**super().runas_users(), **U1_FIXED_USERS}
 
     def restart_command(self, hook: str) -> str | None:
         return _RESTART_COMMANDS.get(hook)
@@ -128,7 +127,7 @@ class SnapmakerU1Jinni(KlipperPrinterJinni):
         return diagnose_broker(super().health(), self.port_listening)
 
     def render_service_script(self, service: dict[str, Any], paths: dict[str, str]) -> str:
-        return service_scripts.render_service_script(service, paths)
+        return service_scripts.render_service_script(service, paths, self.service_user(service))
 
     def render_module_script(self, kmodule: dict[str, Any], paths: dict[str, str]) -> str:
         return module_scripts.render_module_script(kmodule, paths)

@@ -24,13 +24,14 @@ from .oom_probe import OomProbe
 from .probing import Probing
 from .realization import Realization
 from .reboot_needs import RebootNeeds
+from .runas import Runas
 from .services import Services
 from .wiring import Wiring
 
 
 class Jinni(
-    Layout, Realization, Services, Actuation, Wiring, DeviceFiles, Integration, Facts, Probing,
-    OomProbe, RebootNeeds, ABC,
+    Runas, Layout, Realization, Services, Actuation, Wiring, DeviceFiles, Integration, Facts,
+    Probing, OomProbe, RebootNeeds, ABC,
 ):
     id: str = "generic"
 
@@ -63,6 +64,11 @@ class Jinni(
         overrides this to probe its real services. The daemon asks the loaded jinni for the verdict
         without knowing which tier answered, so the seam never narrows to a klipper printer."""
         return DeviceHealth(services={})
+
+    def capability_flags(self) -> set[str]:
+        """Every jinni advertises the runas classes it maps, so a device jinni cannot map a class
+        and forget to tell the daemon, which would then refuse every service that declares it."""
+        return super().capability_flags() | self.runas_flags()
 
     def capabilities(self) -> dict:
         """The target facts the daemon relays. A custom jinni may extend this."""

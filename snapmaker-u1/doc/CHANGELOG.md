@@ -10,6 +10,10 @@ printer half.
 Setting Bespok3d up again from the computer that first set it up no longer turns that computer from
 the printer's admin into a plain user.
 
+A plugin can now ask for its service to run as a less powerful user than root, for example the user
+Klipper runs as. The U1 tells the daemon which of these users it has, and starts the service as that
+user. Plugins that ask for nothing still run as root, as before.
+
 This version also brings everything listed under 0.3.0, which was never released on its own.
 
 The check that a release tag carries the same version as the adapter is now tested in this repo,
