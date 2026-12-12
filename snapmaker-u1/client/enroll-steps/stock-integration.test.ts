@@ -1,26 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, it, expect, vi } from 'vitest'
-import { fileURLToPath } from 'node:url'
-
-import type { EnrollContext } from '@adapter-sdk'
-
-vi.mock('electron', () => ({
-  app: { isPackaged: false, getAppPath: () => fileURLToPath(new URL('../../../../Bespok3d-desktop', import.meta.url)) },
-}))
-
-vi.mock('@adapter-sdk', async () => {
-  const { fakePackage } = await import('../fake-packages')
-
-  return {
-    ...(await import('../fake-sdk')),
-    openSystemPackage: async (packageName: string) => fakePackage(packageName),
-  }
-})
+import { describe, it, expect } from 'vitest'
 
 import { stepDeployS99, stepKlipperIncludes } from './stock-integration'
-import { packagedContent } from '../fake-packages'
-import { fakePrinter } from '../fake-printer'
+import { packagedContent } from '../testing/fake-packages'
+import { fakePrinter } from '../testing/fake-printer'
+import { stepContext } from '../testing/step-context'
 import { DAEMON_PACKAGE } from '../packages'
 import { DAEMON_BASE } from '../paths'
 
@@ -33,7 +18,7 @@ describe('stepKlipperIncludes', () => {
   it('turns on the screen Advanced mode, so the boot keeps the include lines', async () => {
     var printer = fakePrinter()
 
-    await stepKlipperIncludes(printer.ssh, { runtimeUser: 'lava' } as EnrollContext)
+    await stepKlipperIncludes(printer.sdk, stepContext())
 
     expect(printer.commands.join('\n')).toContain(`touch ${ADVANCED_MODE_MARKER}`)
     expect(printer.commands.join('\n')).toContain(`chown lava:lava ${ADVANCED_MODE_MARKER}`)
@@ -46,7 +31,7 @@ describe('stepDeployS99', () => {
   it('installs the dispatcher the daemon on the printer brought, not the one in the app', async () => {
     var printer = fakePrinter({ [`${DAEMON_BASE}/S99bespok3d`]: 'the newer daemon dispatcher' })
 
-    await stepDeployS99(printer.ssh)
+    await stepDeployS99(printer.sdk)
 
     expect(printer.files.get(INSTALLED_DISPATCHER)?.toString()).toBe('the newer daemon dispatcher')
     expect(printer.commands).toContain(`chmod 755 ${INSTALLED_DISPATCHER}`)
@@ -55,7 +40,7 @@ describe('stepDeployS99', () => {
   it('installs the packaged dispatcher when the daemon on the printer carries none', async () => {
     var printer = fakePrinter()
 
-    await stepDeployS99(printer.ssh)
+    await stepDeployS99(printer.sdk)
 
     expect(printer.files.get(INSTALLED_DISPATCHER)?.toString()).toBe(packagedContent(DAEMON_PACKAGE, 'S99bespok3d'))
     expect(printer.commands).toContain(`chmod 755 ${INSTALLED_DISPATCHER}`)

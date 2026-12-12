@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "types": [],
+    "strict": true,
+    "skipLibCheck": true,
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "paths": {
+      "@adapter-sdk": ["../../lib_bespok3d/ts/adapter-sdk/index.ts"]
+    }
+  },
+  "include": ["client/**/*.ts"],
+  "exclude": ["client/**/*.test.ts", "client/testing/**"]
+}

@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 name: pr-build
 
-# Every pull request proves the jinni still packs: stage its two source trees into one package dir and
-# hand that to b3-builder, exactly as release.yml does, same unit and same source, so what a pull
-# request proves is what a tag then releases. Nothing is published, no release, no atom upload, no
-# index registration.
+# Every pull request proves the snapmaker-u1 adapter still packs: stage its client and both jinni
+# source trees into one package dir and hand that to b3-builder, exactly as release.yml does, same unit
+# and same source, so what a pull request proves is what a tag then releases. Nothing is published,
+# no release, no atom upload, no index registration.
 #
 # It holds NO secret, which is the whole point of the split. The signing key stays in release.yml,
 # which only a version tag can start, so PR code never runs with the key in reach. The consequence is
@@ -22,7 +22,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Stage the jinni as a plugin source dir
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Client toolchain (the stage script bundles the client)
+        run: npm ci --prefix snapmaker-u1
+
+      - name: Stage the adapter as a package source dir
         run: sh scripts/stage-package.sh
 
       - uses: Bespok3d/b3-builder@a16d46f587d7ee29c87a0b4a2616eb9f69fb75b9 # v0.1.0

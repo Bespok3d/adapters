@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0
+
+The Snapmaker U1 now comes as one package. The app downloads it like a plugin, and it carries both
+halves: the steps that set Bespok3d up on the printer, and the printer half that used to ship on its
+own. A U1 update no longer needs a new app. Up to 0.3.0 below, this was the changelog of that
+printer half.
+
+Setting Bespok3d up again from the computer that first set it up no longer turns that computer from
+the printer's admin into a plain user.
+
+This version also brings everything listed under 0.3.0, which was never released on its own.
+
 ## 0.3.0
 
 A plugin can now add a small module to the printer's web interface. The printer says it can take

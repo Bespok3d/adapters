@@ -1,9 +1,7 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { openSystemPackage } from '@adapter-sdk'
-import type { SshSession, EnrollContext } from '@adapter-sdk'
+import type { AdapterPrinter, AdapterSdk, AdapterStepContext } from '@adapter-sdk'
 
-import { DAEMON_PACKAGE } from '../packages'
 import { BESPOK3D, DAEMON_BASE, PRINTER_DATA } from '../paths'
 import { patchNginx, patchS90lmd } from '../stock-patches'
 import { writeBespok3dIncludes } from '../klipper-includes'
@@ -18,33 +16,32 @@ const INSTALLED_DISPATCHER = `/etc/init.d/${BOOT_DISPATCHER}`
 // because it is newer has its own copy there.
 const DAEMON_DISPATCHER = `${DAEMON_BASE}/${BOOT_DISPATCHER}`
 
-async function daemonCarriesDispatcher(ssh: SshSession): Promise<boolean> {
-  return (await ssh.exec(`test -f ${DAEMON_DISPATCHER} && echo yes || echo no`)).trim() === 'yes'
+async function daemonCarriesDispatcher(printer: AdapterPrinter): Promise<boolean> {
+  return (await printer.exec(`test -f ${DAEMON_DISPATCHER} && echo yes || echo no`)).trim() === 'yes'
 }
 
-async function writePackagedDispatcher(ssh: SshSession): Promise<void> {
-  const signedPackage = await openSystemPackage(DAEMON_PACKAGE)
-  await ssh.putBytes(INSTALLED_DISPATCHER, signedPackage.payloadBytes(BOOT_DISPATCHER))
+async function writePackagedDispatcher(sdk: AdapterSdk): Promise<void> {
+  await sdk.printer.write(INSTALLED_DISPATCHER, await sdk.daemonPackage.read(`files/${BOOT_DISPATCHER}`))
 }
 
 // The printer boots with the dispatcher of the daemon it runs. The package's copy is written only when
 // the daemon there was installed before the dispatcher travelled with it.
-export async function stepDeployS99(ssh: SshSession): Promise<void> {
-  if (await daemonCarriesDispatcher(ssh)) await ssh.exec(`cp ${DAEMON_DISPATCHER} ${INSTALLED_DISPATCHER}`)
-  else await writePackagedDispatcher(ssh)
-  await ssh.exec(`chmod 755 ${INSTALLED_DISPATCHER}`)
+export async function stepDeployS99(sdk: AdapterSdk): Promise<void> {
+  if (await daemonCarriesDispatcher(sdk.printer)) await sdk.printer.exec(`cp ${DAEMON_DISPATCHER} ${INSTALLED_DISPATCHER}`)
+  else await writePackagedDispatcher(sdk)
+  await sdk.printer.exec(`chmod 755 ${INSTALLED_DISPATCHER}`)
 }
 
-export async function stepPatchS90lmd(ssh: SshSession): Promise<void> {
-  const content = await ssh.getContent('/etc/init.d/S90lmd')
+export async function stepPatchS90lmd(sdk: AdapterSdk): Promise<void> {
+  const content = await sdk.printer.read('/etc/init.d/S90lmd')
   const patched = patchS90lmd(content)
   if (patched === content) return
-  await ssh.putContent('/etc/init.d/S90lmd', patched)
+  await sdk.printer.write('/etc/init.d/S90lmd', patched)
 }
 
-export async function stepStableNetwork(ssh: SshSession): Promise<void> {
-  await ssh.exec(`rm -rf /oem/dhcpcd`)
-  await ssh.exec(
+export async function stepStableNetwork(sdk: AdapterSdk): Promise<void> {
+  await sdk.printer.exec(`rm -rf /oem/dhcpcd`)
+  await sdk.printer.exec(
     `
     if [ ! -L /var/db/dhcpcd ]; then
       mkdir -p ${BESPOK3D}/var/db/dhcpcd
@@ -54,7 +51,7 @@ export async function stepStableNetwork(ssh: SshSession): Promise<void> {
     fi
   `.trim()
   )
-  await ssh.exec(
+  await sdk.printer.exec(
     `
     MAC=$(cat /sys/class/net/wlan0/address 2>/dev/null)
     if [ -n "$MAC" ]; then
@@ -66,11 +63,11 @@ export async function stepStableNetwork(ssh: SshSession): Promise<void> {
   )
 }
 
-export async function stepPatchNginx(ssh: SshSession): Promise<void> {
-  const content = await ssh.getContent('/etc/nginx/sites-enabled/fluidd')
+export async function stepPatchNginx(sdk: AdapterSdk): Promise<void> {
+  const content = await sdk.printer.read('/etc/nginx/sites-enabled/fluidd')
   const patched = patchNginx(content)
   if (patched === content) return
-  await ssh.putContent('/etc/nginx/sites-enabled/fluidd', patched)
+  await sdk.printer.write('/etc/nginx/sites-enabled/fluidd', patched)
 }
 
 // The screen's "Advanced mode" marker. While it exists the firmware's boot (S48setup-lava-env) keeps
@@ -78,8 +75,8 @@ export async function stepPatchNginx(ssh: SshSession): Promise<void> {
 // user's calibration both survive a reboot.
 const ADVANCED_MODE_MARKER = `${PRINTER_DATA}/.fluidd`
 
-export async function stepKlipperIncludes(ssh: SshSession, ctx: EnrollContext): Promise<void> {
-  await ssh.exec(
+export async function stepKlipperIncludes(sdk: AdapterSdk, ctx: AdapterStepContext): Promise<void> {
+  await sdk.printer.exec(
     `
     mkdir -p ${PRINTER_DATA}/config/bespok3d/klipper \
               ${PRINTER_DATA}/config/bespok3d/moonraker \
@@ -92,5 +89,5 @@ export async function stepKlipperIncludes(ssh: SshSession, ctx: EnrollContext): 
     chown ${ctx.runtimeUser}:${ctx.runtimeUser} ${ADVANCED_MODE_MARKER}
   `.trim()
   )
-  await writeBespok3dIncludes(ssh)
+  await writeBespok3dIncludes(sdk.printer)
 }

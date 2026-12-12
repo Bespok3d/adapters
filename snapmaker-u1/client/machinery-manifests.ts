@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { BundledPackage, SshSession } from '@adapter-sdk'
+import type { AdapterPrinter } from '@adapter-sdk'
 
 import { DAEMON_BASE } from './paths'
 import { shellArguments } from './shell-arguments'
@@ -14,15 +14,21 @@ const MANIFEST_DIR = `${DAEMON_BASE}/manifests`
 // The mode the payload's own files land with.
 const MANIFEST_MODE = '644'
 
+// One package's manifest as its package carries it, kept under the name the daemon reads it by.
+export interface KeptManifest {
+  packageName: string
+  manifestBytes: Uint8Array
+}
+
 function manifestPathOf(packageName: string): string {
   return `${MANIFEST_DIR}/${packageName}.json`
 }
 
 // Called once the package's payload is in place, so a run cut short leaves the fingerprint of the
 // package installed before it, and the app offers the same update again.
-export async function keepSignedManifests(ssh: SshSession, signedPackages: readonly BundledPackage[]): Promise<void> {
-  const manifestPaths = signedPackages.map((signedPackage) => manifestPathOf(signedPackage.name))
-  await ssh.exec(`mkdir -p ${shellArguments([MANIFEST_DIR])}`)
-  await Promise.all(signedPackages.map((signedPackage) => ssh.putBytes(manifestPathOf(signedPackage.name), signedPackage.manifestBytes())))
-  await ssh.exec(`chmod ${MANIFEST_MODE} ${shellArguments(manifestPaths)}`)
+export async function keepSignedManifests(printer: AdapterPrinter, keptManifests: readonly KeptManifest[]): Promise<void> {
+  const manifestPaths = keptManifests.map((keptManifest) => manifestPathOf(keptManifest.packageName))
+  await printer.exec(`mkdir -p ${shellArguments([MANIFEST_DIR])}`)
+  await Promise.all(keptManifests.map((keptManifest) => printer.write(manifestPathOf(keptManifest.packageName), keptManifest.manifestBytes)))
+  await printer.exec(`chmod ${MANIFEST_MODE} ${shellArguments(manifestPaths)}`)
 }

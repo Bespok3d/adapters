@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The snapmaker-u1 adapter's own gate. The adapter is one repo with two halves: a TypeScript client
 # and a Python jinni. The Python half runs on the shared toolchain, so it no longer needs the
-# daemon's venv built. The TS half is written against @adapter-sdk, which IS the app's adapter
-# loader, so the client half needs the app repo checked out and uses its node toolchain, the same
-# coupling eslint.config.mjs and vitest.config.ts already declare. Exits non-zero on any failure.
+# daemon's venv built. The TS half is written against @adapter-sdk, which lives in lib_bespok3d, and
+# runs on this directory's own node toolchain (npm ci), so the app repo is not needed. Exits non-zero
+# on any failure.
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -27,7 +27,7 @@ cd "$REPO_ROOT" || exit 1
 WORKSPACE="$REPO_ROOT/../.."
 DAEMON_DIR="$WORKSPACE/daemon"
 KLIPPER_JINNI_DIR="$WORKSPACE/adapters/klipper-jinni"
-APP_DIR="$WORKSPACE/Bespok3d-desktop"
+NODE_BIN="$REPO_ROOT/node_modules/.bin"
 
 echo ""
 echo "snapmaker-u1 adapter gate"
@@ -45,9 +45,10 @@ run_check "mypy (jinni)"   mypy_in_dir "$REPO_ROOT" \
 unset MYPYPATH
 run_check "pytest (jinni)" pytest_in_dir "$REPO_ROOT" jinni/tests
 
-run_check "tsc (client)"    bash -c "cd '$APP_DIR' && npx --no-install tsc -p tsconfig.node.json --noEmit"
-run_check "eslint (client)" "$APP_DIR/node_modules/.bin/eslint" client
-run_check "vitest (client)" "$APP_DIR/node_modules/.bin/vitest" run
+run_check "tsc (client)"       "$NODE_BIN/tsc" -p tsconfig.json
+run_check "tsc (client tests)" "$NODE_BIN/tsc" -p tsconfig.test.json
+run_check "eslint (client)"    "$NODE_BIN/eslint" client
+run_check "vitest (client)"    "$NODE_BIN/vitest" run
 
 workflow_pinning_check "$REPO_ROOT"
 em_dash_check "$REPO_ROOT"

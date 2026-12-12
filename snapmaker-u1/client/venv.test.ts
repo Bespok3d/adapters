@@ -1,24 +1,13 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, it, expect, vi } from 'vitest'
-import { fileURLToPath } from 'node:url'
+import { describe, it, expect } from 'vitest'
 
-import type { SshSession, EnrollContext } from '@adapter-sdk'
-
-// paths.ts reads the adapter's paths.json through electron's app path at module load, exactly as the
-// existing client test does.
-vi.mock('electron', () => ({
-  app: { isPackaged: false, getAppPath: () => fileURLToPath(new URL('../../../Bespok3d-desktop', import.meta.url)) },
-}))
-
-// The SDK surface this module reaches for, and nothing else: the real loader drags electron's window
-// machinery in behind it, which a shell-quoting helper has no business needing.
-vi.mock('@adapter-sdk', async () => await import('./fake-sdk'))
+import type { AdapterSdk } from '@adapter-sdk'
 
 import { removeLegacyWheelMarker, syncVenvDeps } from './venv'
 import { BESPOK3D, DAEMON_BASE } from './paths'
 
-type RecordedEnroll = { commands: string[], uploads: string[], ssh: SshSession }
+type RecordedEnroll = { commands: string[], uploads: string[], sdk: AdapterSdk }
 
 const VENV_PROBE_TAIL = ' && echo yes || echo no'
 const VENV_CHECK_TAIL = ' || echo venv-check-crashed'
@@ -30,25 +19,24 @@ function printerAnswer(command: string, venvCheckAnswer: string, probeAnswer: st
 }
 
 // A printer that answers the venv probe and the venv check with the lines given, and every other
-// command with nothing.
+// command with nothing. The venv steps reach for the printer and the progress line, nothing else.
 function recordingSession(venvCheckAnswer: string, probeAnswer = 'yes'): RecordedEnroll {
   const commands: string[] = []
   const uploads: string[] = []
-  const ssh = {
+  const printer = {
     exec: async (command: string) => {
       commands.push(command)
 
       return printerAnswer(command, venvCheckAnswer, probeAnswer)
     },
-    putBytes: async (remotePath: string) => {
+    write: async (remotePath: string) => {
       uploads.push(remotePath)
     },
-  } as unknown as SshSession
+  }
+  const sdk = { printer, progress: async () => {}, log: async () => {} } as unknown as AdapterSdk
 
-  return { commands, uploads, ssh }
+  return { commands, uploads, sdk }
 }
-
-const silentEnroll = {} as EnrollContext
 
 const PAYLOAD_WHEELS = [
   'wheels/fastapi-0.115.0-py3-none-any.whl',
@@ -84,7 +72,7 @@ describe('syncVenvDeps', () => {
   it('uploads no wheel to the printer: the verified package already put them there', async () => {
     const enroll = recordingSession(PIP_IN_PLACE)
 
-    await syncVenvDeps(enroll.ssh, silentEnroll, PAYLOAD_WHEELS)
+    await syncVenvDeps(enroll.sdk, PAYLOAD_WHEELS)
 
     expect(enroll.uploads).toEqual([])
     expect(enroll.commands.join('\n')).not.toContain('pgpy')
@@ -93,7 +81,7 @@ describe('syncVenvDeps', () => {
   it('checks the venv against every wheel the payload declares, on the printer', async () => {
     const enroll = recordingSession(PIP_IN_PLACE)
 
-    await syncVenvDeps(enroll.ssh, silentEnroll, PAYLOAD_WHEELS)
+    await syncVenvDeps(enroll.sdk, PAYLOAD_WHEELS)
 
     const checkCommand = enroll.commands.find((command) => command.endsWith(VENV_CHECK_TAIL))
     expect(quotedArgumentsOf(checkCommand ?? '').slice(2)).toEqual(REMOTE_PAYLOAD_WHEELS)
@@ -102,7 +90,7 @@ describe('syncVenvDeps', () => {
   it('installs only the wheels whose package the venv does not hold whole', async () => {
     const enroll = recordingSession(FASTAPI_IN_PLACE)
 
-    await syncVenvDeps(enroll.ssh, silentEnroll, PAYLOAD_WHEELS)
+    await syncVenvDeps(enroll.sdk, PAYLOAD_WHEELS)
 
     expect(quotedArgumentsOf(installCommandOf(enroll.commands))).toEqual([`${DAEMON_BASE}/${PAYLOAD_WHEELS[1]}`])
   })
@@ -113,7 +101,7 @@ describe('syncVenvDeps', () => {
   it('installs from files with pip off the network', async () => {
     const enroll = recordingSession(PIP_IN_PLACE)
 
-    await syncVenvDeps(enroll.ssh, silentEnroll, PAYLOAD_WHEELS)
+    await syncVenvDeps(enroll.sdk, PAYLOAD_WHEELS)
 
     const installCommand = installCommandOf(enroll.commands)
     expect(quotedArgumentsOf(installCommand)).toEqual(REMOTE_PAYLOAD_WHEELS)
@@ -123,7 +111,7 @@ describe('syncVenvDeps', () => {
   it('installs nothing when the package declares no wheels', async () => {
     const enroll = recordingSession(PIP_IN_PLACE)
 
-    await syncVenvDeps(enroll.ssh, silentEnroll, [])
+    await syncVenvDeps(enroll.sdk, [])
 
     expect(enroll.commands.filter((command) => command.includes('pip install'))).toEqual([])
   })
@@ -133,7 +121,7 @@ describe('syncVenvDeps on a venv it cannot trust', () => {
   it('keeps a venv whose pip is whole', async () => {
     const enroll = recordingSession(PIP_IN_PLACE)
 
-    await syncVenvDeps(enroll.ssh, silentEnroll, PAYLOAD_WHEELS)
+    await syncVenvDeps(enroll.sdk, PAYLOAD_WHEELS)
 
     expect(enroll.commands).not.toContain(VENV_REMAKE)
   })
@@ -147,7 +135,7 @@ describe('syncVenvDeps on a venv it cannot trust', () => {
   ])('makes the venv again once and installs every wheel, unchecked, when %s', async (_venvFault, venvCheckAnswer) => {
     const enroll = recordingSession(venvCheckAnswer)
 
-    await syncVenvDeps(enroll.ssh, silentEnroll, PAYLOAD_WHEELS)
+    await syncVenvDeps(enroll.sdk, PAYLOAD_WHEELS)
 
     expect(enroll.commands.filter((command) => command.endsWith(VENV_CHECK_TAIL))).toHaveLength(1)
     expect(enroll.commands.filter((command) => command === VENV_REMAKE)).toHaveLength(1)
@@ -159,7 +147,7 @@ describe('syncVenvDeps on a venv that does not run', () => {
   it('asks the venv python to run as the venv, and the venv pip to run, before anything else', async () => {
     const enroll = recordingSession(PIP_IN_PLACE)
 
-    await syncVenvDeps(enroll.ssh, silentEnroll, PAYLOAD_WHEELS)
+    await syncVenvDeps(enroll.sdk, PAYLOAD_WHEELS)
 
     expect(enroll.commands[0]).toBe(
       `${BESPOK3D}/venv/bin/python3 -I -c 'import sys; sys.exit(sys.prefix == sys.base_prefix)' 2>/dev/null && ` +
@@ -172,7 +160,7 @@ describe('syncVenvDeps on a venv that does not run', () => {
   it('makes the venv again from nothing once, checks nothing, and installs every wheel', async () => {
     const enroll = recordingSession(PIP_IN_PLACE, 'no')
 
-    await syncVenvDeps(enroll.ssh, silentEnroll, PAYLOAD_WHEELS)
+    await syncVenvDeps(enroll.sdk, PAYLOAD_WHEELS)
 
     expect(enroll.commands.filter((command) => command === VENV_REMAKE)).toHaveLength(1)
     expect(enroll.commands.filter((command) => command.endsWith(VENV_CHECK_TAIL))).toEqual([])
@@ -182,7 +170,7 @@ describe('syncVenvDeps on a venv that does not run', () => {
   it('makes the venv even for a package that declares no wheels, and installs nothing', async () => {
     const enroll = recordingSession(PIP_IN_PLACE, 'no')
 
-    await syncVenvDeps(enroll.ssh, silentEnroll, [])
+    await syncVenvDeps(enroll.sdk, [])
 
     expect(enroll.commands.filter((command) => command === VENV_REMAKE)).toHaveLength(1)
     expect(enroll.commands.filter((command) => command.includes('pip install'))).toEqual([])
@@ -193,7 +181,7 @@ describe('removeLegacyWheelMarker', () => {
   it('removes the wheel list an earlier release kept in the venv, and nothing else', async () => {
     const enroll = recordingSession(PIP_IN_PLACE)
 
-    await removeLegacyWheelMarker(enroll.ssh)
+    await removeLegacyWheelMarker(enroll.sdk.printer)
 
     expect(enroll.commands).toEqual([`rm -f ${BESPOK3D}/venv/.bespok3d-wheels`])
   })

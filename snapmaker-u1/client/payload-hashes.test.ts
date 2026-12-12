@@ -1,8 +1,6 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, it, expect, vi } from 'vitest'
-
-vi.mock('@adapter-sdk', async () => await import('./fake-sdk'))
+import { describe, it, expect } from 'vitest'
 
 import { parseHashList, payloadChanges } from './payload-hashes'
 

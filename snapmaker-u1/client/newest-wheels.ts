@@ -2,9 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Which of the wheels on the printer are the newest of their project. pip refuses two versions of one
 // project in one run, and a venv holds one, so only the newest of each is ever installed.
-import { posix } from 'path'
-
-import { projectName, projectVersion } from './wheel-names'
+import { printerFileName, projectName, projectVersion } from './wheel-names'
 
 // The wheel format writes a version in its normalized PEP 440 form, so only that form is matched, and a
 // local version (+cpu) is refused: PyPI, where the daemon's wheels come from, takes none.
@@ -59,11 +57,11 @@ export function compareWheelVersions(leftVersion: string, rightVersion: string):
 }
 
 function wheelProject(wheelPath: string): string {
-  return projectName(posix.basename(wheelPath))
+  return projectName(printerFileName(wheelPath))
 }
 
 function newerWheel(keptWheel: string, candidateWheel: string): string {
-  const candidateIsNewer = compareWheelVersions(projectVersion(posix.basename(candidateWheel)), projectVersion(posix.basename(keptWheel))) > 0
+  const candidateIsNewer = compareWheelVersions(projectVersion(printerFileName(candidateWheel)), projectVersion(printerFileName(keptWheel))) > 0
 
   return candidateIsNewer ? candidateWheel : keptWheel
 }

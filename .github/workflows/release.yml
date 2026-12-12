@@ -3,7 +3,7 @@
 name: build-and-release
 on:
   push:
-    tags: ['jinni-snapmaker-u1-v*']
+    tags: ['snapmaker-u1-v*']
   workflow_dispatch:
     inputs:
       prospective-tag: { type: string, required: true }
@@ -28,7 +28,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check selected jinni tag
+      - name: Check selected adapter tag
         env:
           RELEASE_TAG: ${{ inputs.prospective-tag || github.ref_name }}
         run: sh scripts/tag_version_guard.sh "$RELEASE_TAG"
@@ -55,6 +55,11 @@ jobs:
           ref: bb45ed7e88220c91ed67e154ca882ae581df5cb4
           path: daemon
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Client toolchain (staging bundles the client, in the jinni tests and the release)
+        run: npm ci --prefix snapmaker-u1
       - name: Jinni tests
         env:
           B3D_DAEMON_DIR: ${{ github.workspace }}/daemon
@@ -67,8 +72,8 @@ jobs:
         uses: Bespok3d/b3-builder@a16d46f587d7ee29c87a0b4a2616eb9f69fb75b9 # v0.1.0
         with:
           managed-release: 'true'
-          manifest-path: snapmaker-u1/jinni/manifest.json
-          tag-prefix: jinni-snapmaker-u1
+          manifest-path: snapmaker-u1/manifest.json
+          tag-prefix: snapmaker-u1
           stage-command: sh scripts/stage-package.sh
           release-tag: ${{ inputs.prospective-tag }}
           selected-ids: ${{ inputs.selected-ids }}

@@ -1,0 +1,355 @@
+{
+  "about": "Every printer call the 0.7.7 client (adapters 933a5e2) made, in order, recorded by running that client on its own fake printer. Kinds are the 0.7.7 SSH session method names.",
+  "scenarios": {
+    "preflight": [
+      {
+        "kind": "exec",
+        "target": "[ -e /usr/local/bin/extended-config.py ] && echo extended || echo stock"
+      }
+    ],
+    "write-layer": [
+      {
+        "kind": "exec",
+        "target": "test -f /oem/.debug && echo yes || echo no"
+      },
+      {
+        "kind": "exec",
+        "target": "if [ ! -L /etc/wpa_supplicant.conf ] && grep -q 'network=' /oem/printer_data/gui/wpa_supplicant.conf 2>/dev/null; then cp /oem/printer_data/gui/wpa_supplicant.conf /etc/wpa_supplicant.conf 2>/dev/null || { echo 'The printer could not put the Wi-Fi saved on its screen in use, so it could lose its Wi-Fi.' >&2; exit 1; }; fi && touch /oem/.debug"
+      },
+      {
+        "kind": "exec",
+        "target": "mkdir -p /userdata/cfg; for source in /tmp/wpa_supplicant.conf /etc/wpa_supplicant.conf /oem/printer_data/gui/wpa_supplicant.conf; do grep -q 'network=' \"$source\" 2>/dev/null || continue; [ \"$source\" -ef /userdata/cfg/wpa_config.conf ] && break; cp -p \"$source\" /userdata/cfg/wpa_config.conf 2>/dev/null || { echo 'The printer could not save its Wi-Fi network to its storage, so its Wi-Fi cannot be kept across reboots.' >&2; exit 1; }; break; done; grep -q 'network=' /userdata/cfg/wpa_config.conf 2>/dev/null || { echo 'No saved Wi-Fi network was found on the printer, so its Wi-Fi cannot be kept across reboots.' >&2; exit 1; }; ln -sf /userdata/cfg/wpa_config.conf /etc/wpa_supplicant.conf; [ \"$(readlink /etc/wpa_supplicant.conf)\" = /userdata/cfg/wpa_config.conf ] || { echo 'The printer did not keep the link to its saved Wi-Fi, so a reboot could lose its Wi-Fi.' >&2; exit 1; }"
+      },
+      {
+        "kind": "exec",
+        "target": "hostname"
+      },
+      {
+        "kind": "exec",
+        "target": "reboot"
+      }
+    ],
+    "write-layer-already-active": [
+      {
+        "kind": "exec",
+        "target": "test -f /oem/.debug && echo yes || echo no"
+      },
+      {
+        "kind": "exec",
+        "target": "if [ ! -L /etc/wpa_supplicant.conf ] && grep -q 'network=' /oem/printer_data/gui/wpa_supplicant.conf 2>/dev/null; then cp /oem/printer_data/gui/wpa_supplicant.conf /etc/wpa_supplicant.conf 2>/dev/null || { echo 'The printer could not put the Wi-Fi saved on its screen in use, so it could lose its Wi-Fi.' >&2; exit 1; }; fi && touch /oem/.debug"
+      }
+    ],
+    "workspace": [
+      {
+        "kind": "exec",
+        "target": "mkdir -p /userdata/bespok3d/bin               /userdata/bespok3d/sbin               /userdata/bespok3d/etc/daemon               /userdata/bespok3d/etc/init.d/autostart               /userdata/bespok3d/etc/nginx/locations               /userdata/bespok3d/home               /userdata/bespok3d/root               /userdata/bespok3d/run               /userdata/bespok3d/usr/local/plugins               /userdata/bespok3d/var/db               /userdata/bespok3d/var/lib               /userdata/bespok3d/var/log &&\n    ([ -f /userdata/bespok3d/etc/version ] || printf '%s\n' '0.0.1' > /userdata/bespok3d/etc/version) &&\n    chmod +t /userdata/bespok3d/run &&\n    chown -R lava:lava /userdata/bespok3d &&\n    chmod -R 755 /userdata/bespok3d"
+      }
+    ],
+    "stock-integration": [
+      {
+        "kind": "getContent",
+        "target": "/etc/init.d/S90lmd"
+      },
+      {
+        "kind": "putContent",
+        "target": "/etc/init.d/S90lmd"
+      },
+      {
+        "kind": "exec",
+        "target": "rm -rf /oem/dhcpcd"
+      },
+      {
+        "kind": "exec",
+        "target": "if [ ! -L /var/db/dhcpcd ]; then\n      mkdir -p /userdata/bespok3d/var/db/dhcpcd\n      [ -d /var/db/dhcpcd ] && cp -a /var/db/dhcpcd/. /userdata/bespok3d/var/db/dhcpcd/ 2>/dev/null || true\n      rm -rf /var/db/dhcpcd\n      ln -sf /userdata/bespok3d/var/db/dhcpcd /var/db/dhcpcd\n    fi"
+      },
+      {
+        "kind": "exec",
+        "target": "MAC=$(cat /sys/class/net/wlan0/address 2>/dev/null)\n    if [ -n \"$MAC\" ]; then\n      mkdir -p /etc/udev/rules.d\n      printf 'SUBSYSTEM==\"net\", ACTION==\"add\", KERNEL==\"wlan0\", RUN+=\"/sbin/ip link set wlan0 address %s\"\\n' \"$MAC\"         > /etc/udev/rules.d/70-wlan0-mac.rules\n    fi"
+      },
+      {
+        "kind": "getContent",
+        "target": "/etc/nginx/sites-enabled/fluidd"
+      },
+      {
+        "kind": "putContent",
+        "target": "/etc/nginx/sites-enabled/fluidd"
+      },
+      {
+        "kind": "exec",
+        "target": "mkdir -p /oem/printer_data/config/bespok3d/klipper               /oem/printer_data/config/bespok3d/moonraker               /oem/printer_data/config/bespok3d/data &&\n    touch /oem/printer_data/config/bespok3d/klipper/main.cfg           /oem/printer_data/config/bespok3d/moonraker/main.cfg &&\n    chown -R lava:lava /oem/printer_data/config/bespok3d &&\n    chmod -R 755 /oem/printer_data/config/bespok3d &&\n    touch /oem/printer_data/.fluidd &&\n    chown lava:lava /oem/printer_data/.fluidd"
+      },
+      {
+        "kind": "exec",
+        "target": "grep -q 'bespok3d/klipper' /oem/printer_data/config/printer.cfg 2>/dev/null || python3 -c \"\ncontent = open('/oem/printer_data/config/printer.cfg').read()\nmarker = '#*# <---------------------- SAVE_CONFIG'\nat = content.find(marker)\nhead = (content if at < 0 else content[:at]).rstrip('\\n')\ntail = '' if at < 0 else '\\n' + content[at:]\nopen('/oem/printer_data/config/printer.cfg', 'w').write(head + '\\n\\n' + '[include bespok3d/klipper/*.cfg]' + '\\n' + tail)\n\""
+      },
+      {
+        "kind": "exec",
+        "target": "grep -q 'bespok3d/moonraker' /oem/printer_data/config/moonraker.conf 2>/dev/null || python3 -c \"\ncontent = open('/oem/printer_data/config/moonraker.conf').read()\nmarker = '#*# <---------------------- SAVE_CONFIG'\nat = content.find(marker)\nhead = (content if at < 0 else content[:at]).rstrip('\\n')\ntail = '' if at < 0 else '\\n' + content[at:]\nopen('/oem/printer_data/config/moonraker.conf', 'w').write(head + '\\n\\n' + '[include bespok3d/moonraker/*.cfg]' + '\\n' + tail)\n\""
+      },
+      {
+        "kind": "exec",
+        "target": "test ! -f /oem/printer_data/config/printer_v2.cfg || { grep -q 'bespok3d/klipper' /oem/printer_data/config/printer_v2.cfg 2>/dev/null || python3 -c \"\ncontent = open('/oem/printer_data/config/printer_v2.cfg').read()\nmarker = '#*# <---------------------- SAVE_CONFIG'\nat = content.find(marker)\nhead = (content if at < 0 else content[:at]).rstrip('\\n')\ntail = '' if at < 0 else '\\n' + content[at:]\nopen('/oem/printer_data/config/printer_v2.cfg', 'w').write(head + '\\n\\n' + '[include bespok3d/klipper/*.cfg]' + '\\n' + tail)\n\" && test ! -f /home/lava/origin_printer_data/config/printer_v2.cfg || { grep -q 'bespok3d/klipper' /home/lava/origin_printer_data/config/printer_v2.cfg 2>/dev/null || python3 -c \"\ncontent = open('/home/lava/origin_printer_data/config/printer_v2.cfg').read()\nmarker = '#*# <---------------------- SAVE_CONFIG'\nat = content.find(marker)\nhead = (content if at < 0 else content[:at]).rstrip('\\n')\ntail = '' if at < 0 else '\\n' + content[at:]\nopen('/home/lava/origin_printer_data/config/printer_v2.cfg', 'w').write(head + '\\n\\n' + '[include bespok3d/klipper/*.cfg]' + '\\n' + tail)\n\"; }; }"
+      },
+      {
+        "kind": "exec",
+        "target": "test ! -f /home/lava/origin_printer_data/config/printer.cfg || { grep -q 'bespok3d/klipper' /home/lava/origin_printer_data/config/printer.cfg 2>/dev/null || python3 -c \"\ncontent = open('/home/lava/origin_printer_data/config/printer.cfg').read()\nmarker = '#*# <---------------------- SAVE_CONFIG'\nat = content.find(marker)\nhead = (content if at < 0 else content[:at]).rstrip('\\n')\ntail = '' if at < 0 else '\\n' + content[at:]\nopen('/home/lava/origin_printer_data/config/printer.cfg', 'w').write(head + '\\n\\n' + '[include bespok3d/klipper/*.cfg]' + '\\n' + tail)\n\"; }"
+      },
+      {
+        "kind": "exec",
+        "target": "test ! -f /home/lava/origin_printer_data/config/moonraker.conf || { grep -q 'bespok3d/moonraker' /home/lava/origin_printer_data/config/moonraker.conf 2>/dev/null || python3 -c \"\ncontent = open('/home/lava/origin_printer_data/config/moonraker.conf').read()\nmarker = '#*# <---------------------- SAVE_CONFIG'\nat = content.find(marker)\nhead = (content if at < 0 else content[:at]).rstrip('\\n')\ntail = '' if at < 0 else '\\n' + content[at:]\nopen('/home/lava/origin_printer_data/config/moonraker.conf', 'w').write(head + '\\n\\n' + '[include bespok3d/moonraker/*.cfg]' + '\\n' + tail)\n\"; }"
+      }
+    ],
+    "stock-integration-patched": [
+      {
+        "kind": "getContent",
+        "target": "/etc/init.d/S90lmd"
+      },
+      {
+        "kind": "getContent",
+        "target": "/etc/nginx/sites-enabled/fluidd"
+      }
+    ],
+    "deploy-s99-from-package": [
+      {
+        "kind": "exec",
+        "target": "test -f /userdata/bespok3d/var/lib/daemon/S99bespok3d && echo yes || echo no"
+      },
+      {
+        "kind": "putBytes",
+        "target": "/etc/init.d/S99bespok3d"
+      },
+      {
+        "kind": "exec",
+        "target": "chmod 755 /etc/init.d/S99bespok3d"
+      }
+    ],
+    "deploy-s99-from-daemon": [
+      {
+        "kind": "exec",
+        "target": "test -f /userdata/bespok3d/var/lib/daemon/S99bespok3d && echo yes || echo no"
+      },
+      {
+        "kind": "exec",
+        "target": "cp /userdata/bespok3d/var/lib/daemon/S99bespok3d /etc/init.d/S99bespok3d"
+      },
+      {
+        "kind": "exec",
+        "target": "chmod 755 /etc/init.d/S99bespok3d"
+      }
+    ],
+    "deploy-daemon-full": [
+      {
+        "kind": "exec",
+        "target": "rm -rf /userdata/bespok3d/var/lib/demon"
+      },
+      {
+        "kind": "execWithInput",
+        "target": "trap '' HUP; rm -rf '/userdata/bespok3d/var/lib/daemon/.incoming' && mkdir -p '/userdata/bespok3d/var/lib/daemon/.incoming' && tar xf - -C '/userdata/bespok3d/var/lib/daemon/.incoming' && test \"$(find '/userdata/bespok3d/var/lib/daemon/.incoming' -type f | wc -l)\" -eq 11 && rm -rf '/userdata/bespok3d/var/lib/daemon/daemon.py' && rm -rf '/userdata/bespok3d/var/lib/daemon/version.py' && rm -rf '/userdata/bespok3d/var/lib/daemon/api' && rm -rf '/userdata/bespok3d/var/lib/daemon/core' && rm -rf '/userdata/bespok3d/var/lib/daemon/wheels' && rm -rf '/userdata/bespok3d/var/lib/daemon/S99bespok3d' && rm -rf '/userdata/bespok3d/var/lib/daemon/bespok3d_jinni.py' && rm -rf '/userdata/bespok3d/var/lib/daemon/jinni' && rm -rf '/userdata/bespok3d/var/lib/daemon/paths.json' && rm -rf '/userdata/bespok3d/var/lib/daemon/version.json' && cp -a '/userdata/bespok3d/var/lib/daemon/.incoming'/. '/userdata/bespok3d/var/lib/daemon'/ && rm -rf '/userdata/bespok3d/var/lib/daemon/.incoming'"
+      },
+      {
+        "kind": "putBytes",
+        "target": "/userdata/bespok3d/etc/init.d/autostart/s10bespok3d-daemon"
+      },
+      {
+        "kind": "exec",
+        "target": "chmod 755 /userdata/bespok3d/etc/init.d/autostart/s10bespok3d-daemon"
+      },
+      {
+        "kind": "exec",
+        "target": "cd /oem/overlay/upper/usr/lib/python3.11/site-packages 2>/dev/null && for p in fastapi uvicorn pydantic pydantic_core uvloop httptools websockets watchfiles multipart dotenv pgpy annotated_types starlette click typing_inspection annotated_doc; do rm -rf \"$p\" \"$p\"-*.dist-info 2>/dev/null; done; rm -f typing_extensions.py typing_extensions.pyc; rm -rf __pycache__ 2>/dev/null; true"
+      },
+      {
+        "kind": "exec",
+        "target": "rm -f /userdata/bespok3d/venv/.bespok3d-wheels"
+      },
+      {
+        "kind": "exec",
+        "target": "/userdata/bespok3d/venv/bin/python3 -I -c 'import sys; sys.exit(sys.prefix == sys.base_prefix)' 2>/dev/null && /userdata/bespok3d/venv/bin/pip --version >/dev/null 2>&1 && echo yes || echo no"
+      },
+      {
+        "kind": "exec",
+        "target": "rm -rf /userdata/bespok3d/venv && python3 -m venv /userdata/bespok3d/venv"
+      },
+      {
+        "kind": "exec",
+        "target": "/userdata/bespok3d/venv/bin/pip install --no-index --no-deps --force-reinstall '/userdata/bespok3d/var/lib/daemon/wheels/fastapi-0.115.0-py3-none-any.whl'"
+      },
+      {
+        "kind": "exec",
+        "target": "mkdir -p '/userdata/bespok3d/var/lib/daemon/manifests'"
+      },
+      {
+        "kind": "putBytes",
+        "target": "/userdata/bespok3d/var/lib/daemon/manifests/bespok3d-daemon.json"
+      },
+      {
+        "kind": "putBytes",
+        "target": "/userdata/bespok3d/var/lib/daemon/manifests/bespok3d-jinni-snapmaker-u1.json"
+      },
+      {
+        "kind": "exec",
+        "target": "chmod 644 '/userdata/bespok3d/var/lib/daemon/manifests/bespok3d-daemon.json' '/userdata/bespok3d/var/lib/daemon/manifests/bespok3d-jinni-snapmaker-u1.json'"
+      }
+    ],
+    "deploy-daemon-changed-only": [
+      {
+        "kind": "exec",
+        "target": "rm -rf /userdata/bespok3d/var/lib/demon"
+      },
+      {
+        "kind": "exec",
+        "target": "cd '/userdata/bespok3d/var/lib/daemon' 2>/dev/null || exit 0; find 'daemon.py' 'version.py' 'api' 'core' 'wheels' 'S99bespok3d' 'bespok3d_jinni.py' 'jinni' 'paths.json' 'version.json' -type f ! -path '*/__pycache__/*' -exec sha256sum {} + 2>/dev/null; true"
+      },
+      {
+        "kind": "putBytes",
+        "target": "/userdata/bespok3d/etc/init.d/autostart/s10bespok3d-daemon"
+      },
+      {
+        "kind": "exec",
+        "target": "chmod 755 /userdata/bespok3d/etc/init.d/autostart/s10bespok3d-daemon"
+      },
+      {
+        "kind": "exec",
+        "target": "cd /oem/overlay/upper/usr/lib/python3.11/site-packages 2>/dev/null && for p in fastapi uvicorn pydantic pydantic_core uvloop httptools websockets watchfiles multipart dotenv pgpy annotated_types starlette click typing_inspection annotated_doc; do rm -rf \"$p\" \"$p\"-*.dist-info 2>/dev/null; done; rm -f typing_extensions.py typing_extensions.pyc; rm -rf __pycache__ 2>/dev/null; true"
+      },
+      {
+        "kind": "exec",
+        "target": "rm -f /userdata/bespok3d/venv/.bespok3d-wheels"
+      },
+      {
+        "kind": "exec",
+        "target": "/userdata/bespok3d/venv/bin/python3 -I -c 'import sys; sys.exit(sys.prefix == sys.base_prefix)' 2>/dev/null && /userdata/bespok3d/venv/bin/pip --version >/dev/null 2>&1 && echo yes || echo no"
+      },
+      {
+        "kind": "exec",
+        "target": "'/userdata/bespok3d/venv/bin/python3' -I -c '\nfrom __future__ import annotations\nimport base64, csv, glob, hashlib, io, os, posixpath, sys, sysconfig, zipfile, zlib\n\nGENERATED_ON_INSTALL = (\"INSTALLER\", \"REQUESTED\", \"direct_url.json\")\nSITE_PACKAGES_SCHEMES = (\"purelib\", \"platlib\")\nWHEEL_READ_ERRORS = (OSError, EOFError, ValueError, RuntimeError, zipfile.BadZipFile, zlib.error, csv.Error)\n\ndef installed_file_digest(site_dir: str, record_path: str, algorithm: str) -> bytes:\n    with open(os.path.join(site_dir, record_path), \"rb\") as installed_file:\n        return hashlib.new(algorithm, installed_file.read()).digest()\n\ndef file_holds(site_dir: str, record_row: list[str]) -> bool:\n    if \"__pycache__\" in record_row[0].split(\"/\"):\n        return True\n    try:\n        algorithm, recorded_digest = record_row[1].split(\"=\", 1)\n        installed_digest = installed_file_digest(site_dir, record_row[0], algorithm)\n    except (OSError, ValueError, TypeError):\n        return False\n    return base64.urlsafe_b64encode(installed_digest).rstrip(b\"=\").decode() == recorded_digest.rstrip(\"=\")\n\ndef dist_state(site_dir: str, record_rows: list[list[str]]) -> str:\n    digested_rows = [record_row for record_row in record_rows if len(record_row) > 1 and record_row[1]]\n    if not digested_rows:\n        return \"unrecorded\"\n    return \"intact\" if all(file_holds(site_dir, record_row) for record_row in digested_rows) else \"damaged\"\n\ndef judged_row(record_row: list[str]) -> tuple[str, str] | None:\n    if len(record_row) < 2 or not record_row[1]:\n        return None\n    path_parts = posixpath.normpath(record_row[0]).split(\"/\")\n    if path_parts[0] == \"..\" or \"__pycache__\" in path_parts:\n        return None\n    if len(path_parts) == 2 and path_parts[0].endswith(\".dist-info\") and path_parts[1] in GENERATED_ON_INSTALL:\n        return None\n    return (\"/\".join(path_parts), record_row[1])\n\ndef record_fingerprint(record_rows: list[list[str]]) -> str:\n    judged_rows = sorted({judged for judged in map(judged_row, record_rows) if judged})\n    if not judged_rows:\n        return \"-\"\n    return hashlib.sha256(repr(judged_rows).encode()).hexdigest()\n\ndef installed_record_rows(dist_info: str) -> list[list[str]]:\n    with open(os.path.join(dist_info, \"RECORD\"), newline=\"\", encoding=\"utf-8\") as record_file:\n        return list(csv.reader(record_file))\n\ndef installed_line(site_dir: str, dist_info: str) -> str:\n    try:\n        record_rows = installed_record_rows(dist_info)\n    except (OSError, UnicodeDecodeError, csv.Error):\n        record_rows = []\n    state = dist_state(site_dir, record_rows)\n    fingerprint = \"-\" if state == \"unrecorded\" else record_fingerprint(record_rows)\n    return \"\\t\".join((\"installed\", state, fingerprint, dist_info))\n\ndef site_packages_row(wheel_row: list[str]) -> list[str] | None:\n    path_parts = posixpath.normpath(wheel_row[0]).split(\"/\")\n    if not path_parts[0].endswith(\".data\"):\n        return wheel_row\n    if len(path_parts) > 2 and path_parts[1] in SITE_PACKAGES_SCHEMES:\n        return [\"/\".join(path_parts[2:])] + wheel_row[1:]\n    return None\n\ndef wheel_record_rows(wheel_file: str) -> list[list[str]]:\n    with zipfile.ZipFile(wheel_file) as wheel_zip:\n        record_names = [name for name in wheel_zip.namelist() if name.count(\"/\") == 1 and name.endswith(\".dist-info/RECORD\")]\n        record_text = wheel_zip.read(record_names[0]).decode(\"utf-8\") if len(record_names) == 1 else \"\"\n    return [record_row for record_row in csv.reader(io.StringIO(record_text, newline=\"\")) if record_row]\n\ndef wheel_fingerprint(wheel_file: str) -> str:\n    try:\n        wheel_rows = wheel_record_rows(wheel_file)\n    except WHEEL_READ_ERRORS:\n        return \"-\"\n    return record_fingerprint([installed_row for installed_row in map(site_packages_row, wheel_rows) if installed_row])\n\ndef wheel_line(wheel_file: str) -> str:\n    return \"\\t\".join((\"wheel\", wheel_fingerprint(wheel_file), wheel_file))\n\nsite_dirs = sorted({os.path.realpath(sysconfig.get_path(scheme_key)) for scheme_key in SITE_PACKAGES_SCHEMES})\ndist_infos = [(site_dir, dist_info) for site_dir in site_dirs for dist_info in sorted(glob.glob(os.path.join(site_dir, \"*.dist-info\")))]\ninstalled_lines = [installed_line(site_dir, dist_info) for site_dir, dist_info in dist_infos]\nwheel_lines = [wheel_line(wheel_file) for wheel_file in sys.argv[1:]]\nprint(\"\\n\".join(installed_lines + wheel_lines))\n' '/userdata/bespok3d/var/lib/daemon/wheels/fastapi-0.115.0-py3-none-any.whl' || echo venv-check-crashed"
+      },
+      {
+        "kind": "exec",
+        "target": "mkdir -p '/userdata/bespok3d/var/lib/daemon/manifests'"
+      },
+      {
+        "kind": "putBytes",
+        "target": "/userdata/bespok3d/var/lib/daemon/manifests/bespok3d-daemon.json"
+      },
+      {
+        "kind": "putBytes",
+        "target": "/userdata/bespok3d/var/lib/daemon/manifests/bespok3d-jinni-snapmaker-u1.json"
+      },
+      {
+        "kind": "exec",
+        "target": "chmod 644 '/userdata/bespok3d/var/lib/daemon/manifests/bespok3d-daemon.json' '/userdata/bespok3d/var/lib/daemon/manifests/bespok3d-jinni-snapmaker-u1.json'"
+      }
+    ],
+    "refresh-daemon-venv": [
+      {
+        "kind": "exec",
+        "target": "rm -f /userdata/bespok3d/venv/.bespok3d-wheels"
+      },
+      {
+        "kind": "exec",
+        "target": "cd '/userdata/bespok3d/var/lib/daemon' 2>/dev/null || exit 0; find 'wheels' -type f ! -path '*/__pycache__/*' -exec sha256sum {} + 2>/dev/null; true"
+      },
+      {
+        "kind": "exec",
+        "target": "/userdata/bespok3d/venv/bin/python3 -I -c 'import sys; sys.exit(sys.prefix == sys.base_prefix)' 2>/dev/null && /userdata/bespok3d/venv/bin/pip --version >/dev/null 2>&1 && echo yes || echo no"
+      },
+      {
+        "kind": "exec",
+        "target": "'/userdata/bespok3d/venv/bin/python3' -I -c '\nfrom __future__ import annotations\nimport base64, csv, glob, hashlib, io, os, posixpath, sys, sysconfig, zipfile, zlib\n\nGENERATED_ON_INSTALL = (\"INSTALLER\", \"REQUESTED\", \"direct_url.json\")\nSITE_PACKAGES_SCHEMES = (\"purelib\", \"platlib\")\nWHEEL_READ_ERRORS = (OSError, EOFError, ValueError, RuntimeError, zipfile.BadZipFile, zlib.error, csv.Error)\n\ndef installed_file_digest(site_dir: str, record_path: str, algorithm: str) -> bytes:\n    with open(os.path.join(site_dir, record_path), \"rb\") as installed_file:\n        return hashlib.new(algorithm, installed_file.read()).digest()\n\ndef file_holds(site_dir: str, record_row: list[str]) -> bool:\n    if \"__pycache__\" in record_row[0].split(\"/\"):\n        return True\n    try:\n        algorithm, recorded_digest = record_row[1].split(\"=\", 1)\n        installed_digest = installed_file_digest(site_dir, record_row[0], algorithm)\n    except (OSError, ValueError, TypeError):\n        return False\n    return base64.urlsafe_b64encode(installed_digest).rstrip(b\"=\").decode() == recorded_digest.rstrip(\"=\")\n\ndef dist_state(site_dir: str, record_rows: list[list[str]]) -> str:\n    digested_rows = [record_row for record_row in record_rows if len(record_row) > 1 and record_row[1]]\n    if not digested_rows:\n        return \"unrecorded\"\n    return \"intact\" if all(file_holds(site_dir, record_row) for record_row in digested_rows) else \"damaged\"\n\ndef judged_row(record_row: list[str]) -> tuple[str, str] | None:\n    if len(record_row) < 2 or not record_row[1]:\n        return None\n    path_parts = posixpath.normpath(record_row[0]).split(\"/\")\n    if path_parts[0] == \"..\" or \"__pycache__\" in path_parts:\n        return None\n    if len(path_parts) == 2 and path_parts[0].endswith(\".dist-info\") and path_parts[1] in GENERATED_ON_INSTALL:\n        return None\n    return (\"/\".join(path_parts), record_row[1])\n\ndef record_fingerprint(record_rows: list[list[str]]) -> str:\n    judged_rows = sorted({judged for judged in map(judged_row, record_rows) if judged})\n    if not judged_rows:\n        return \"-\"\n    return hashlib.sha256(repr(judged_rows).encode()).hexdigest()\n\ndef installed_record_rows(dist_info: str) -> list[list[str]]:\n    with open(os.path.join(dist_info, \"RECORD\"), newline=\"\", encoding=\"utf-8\") as record_file:\n        return list(csv.reader(record_file))\n\ndef installed_line(site_dir: str, dist_info: str) -> str:\n    try:\n        record_rows = installed_record_rows(dist_info)\n    except (OSError, UnicodeDecodeError, csv.Error):\n        record_rows = []\n    state = dist_state(site_dir, record_rows)\n    fingerprint = \"-\" if state == \"unrecorded\" else record_fingerprint(record_rows)\n    return \"\\t\".join((\"installed\", state, fingerprint, dist_info))\n\ndef site_packages_row(wheel_row: list[str]) -> list[str] | None:\n    path_parts = posixpath.normpath(wheel_row[0]).split(\"/\")\n    if not path_parts[0].endswith(\".data\"):\n        return wheel_row\n    if len(path_parts) > 2 and path_parts[1] in SITE_PACKAGES_SCHEMES:\n        return [\"/\".join(path_parts[2:])] + wheel_row[1:]\n    return None\n\ndef wheel_record_rows(wheel_file: str) -> list[list[str]]:\n    with zipfile.ZipFile(wheel_file) as wheel_zip:\n        record_names = [name for name in wheel_zip.namelist() if name.count(\"/\") == 1 and name.endswith(\".dist-info/RECORD\")]\n        record_text = wheel_zip.read(record_names[0]).decode(\"utf-8\") if len(record_names) == 1 else \"\"\n    return [record_row for record_row in csv.reader(io.StringIO(record_text, newline=\"\")) if record_row]\n\ndef wheel_fingerprint(wheel_file: str) -> str:\n    try:\n        wheel_rows = wheel_record_rows(wheel_file)\n    except WHEEL_READ_ERRORS:\n        return \"-\"\n    return record_fingerprint([installed_row for installed_row in map(site_packages_row, wheel_rows) if installed_row])\n\ndef wheel_line(wheel_file: str) -> str:\n    return \"\\t\".join((\"wheel\", wheel_fingerprint(wheel_file), wheel_file))\n\nsite_dirs = sorted({os.path.realpath(sysconfig.get_path(scheme_key)) for scheme_key in SITE_PACKAGES_SCHEMES})\ndist_infos = [(site_dir, dist_info) for site_dir in site_dirs for dist_info in sorted(glob.glob(os.path.join(site_dir, \"*.dist-info\")))]\ninstalled_lines = [installed_line(site_dir, dist_info) for site_dir, dist_info in dist_infos]\nwheel_lines = [wheel_line(wheel_file) for wheel_file in sys.argv[1:]]\nprint(\"\\n\".join(installed_lines + wheel_lines))\n' '/userdata/bespok3d/var/lib/daemon/wheels/fastapi-0.115.0-py3-none-any.whl' || echo venv-check-crashed"
+      }
+    ],
+    "deploy-jinni": [
+      {
+        "kind": "execWithInput",
+        "target": "trap '' HUP; rm -rf '/userdata/bespok3d/var/lib/daemon/.incoming' && mkdir -p '/userdata/bespok3d/var/lib/daemon/.incoming' && tar xf - -C '/userdata/bespok3d/var/lib/daemon/.incoming' && test \"$(find '/userdata/bespok3d/var/lib/daemon/.incoming' -type f | wc -l)\" -eq 4 && rm -rf '/userdata/bespok3d/var/lib/daemon/bespok3d_jinni.py' && rm -rf '/userdata/bespok3d/var/lib/daemon/jinni' && rm -rf '/userdata/bespok3d/var/lib/daemon/paths.json' && rm -rf '/userdata/bespok3d/var/lib/daemon/version.json' && cp -a '/userdata/bespok3d/var/lib/daemon/.incoming'/. '/userdata/bespok3d/var/lib/daemon'/ && rm -rf '/userdata/bespok3d/var/lib/daemon/.incoming'"
+      },
+      {
+        "kind": "exec",
+        "target": "mkdir -p '/userdata/bespok3d/var/lib/daemon/manifests'"
+      },
+      {
+        "kind": "putBytes",
+        "target": "/userdata/bespok3d/var/lib/daemon/manifests/bespok3d-jinni-snapmaker-u1.json"
+      },
+      {
+        "kind": "exec",
+        "target": "chmod 644 '/userdata/bespok3d/var/lib/daemon/manifests/bespok3d-jinni-snapmaker-u1.json'"
+      }
+    ],
+    "generate-daemon-cert-new": [
+      {
+        "kind": "exec",
+        "target": "test -f /userdata/bespok3d/etc/daemon/server.crt && echo yes || echo no"
+      },
+      {
+        "kind": "exec",
+        "target": "openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -keyout /userdata/bespok3d/etc/daemon/server.key -out /userdata/bespok3d/etc/daemon/server.crt -sha256 -days 3650 -nodes -subj '/CN=bespok3d-daemon' 2>&1"
+      },
+      {
+        "kind": "getContent",
+        "target": "/userdata/bespok3d/etc/daemon/server.crt"
+      }
+    ],
+    "enroll-daemon-key-first": [
+      {
+        "kind": "exec",
+        "target": "mkdir -p /userdata/bespok3d/auth"
+      },
+      {
+        "kind": "exec",
+        "target": "test -f /userdata/bespok3d/auth/acl.json && echo yes || echo no"
+      },
+      {
+        "kind": "putContent",
+        "target": "/userdata/bespok3d/auth/acl.json"
+      },
+      {
+        "kind": "putContent",
+        "target": "/userdata/bespok3d/auth/trusted_keys.asc"
+      }
+    ],
+    "enroll-daemon-key-no-identity": [
+      {
+        "kind": "exec",
+        "target": "mkdir -p /userdata/bespok3d/auth"
+      },
+      {
+        "kind": "exec",
+        "target": "test -f /userdata/bespok3d/auth/acl.json && echo yes || echo no"
+      },
+      {
+        "kind": "putContent",
+        "target": "/userdata/bespok3d/auth/acl.json"
+      }
+    ],
+    "generate-daemon-cert-kept": [
+      {
+        "kind": "exec",
+        "target": "test -f /userdata/bespok3d/etc/daemon/server.crt && echo yes || echo no"
+      },
+      {
+        "kind": "getContent",
+        "target": "/userdata/bespok3d/etc/daemon/server.crt"
+      }
+    ],
+    "final-checks": [
+      {
+        "kind": "exec",
+        "target": "[ -f /userdata/bespok3d/etc/init.d/autostart/s10bespok3d-daemon ] && /userdata/bespok3d/etc/init.d/autostart/s10bespok3d-daemon stop 2>/dev/null || true"
+      },
+      {
+        "kind": "exec",
+        "target": "/userdata/bespok3d/etc/init.d/autostart/s10bespok3d-daemon start"
+      },
+      {
+        "kind": "exec",
+        "target": "sleep 5 && pid=$(cat /userdata/bespok3d/run/bespok3d-daemon.pid 2>/dev/null) && [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null || { cat /userdata/bespok3d/var/log/daemon.log >&2; exit 1; }"
+      },
+      {
+        "kind": "exec",
+        "target": "test -d /userdata/bespok3d && test -f /etc/init.d/S99bespok3d && pid=$(cat /userdata/bespok3d/run/bespok3d-daemon.pid 2>/dev/null) && [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null || { cat /userdata/bespok3d/var/log/daemon.log >&2; exit 1; }"
+      }
+    ]
+  }
+}

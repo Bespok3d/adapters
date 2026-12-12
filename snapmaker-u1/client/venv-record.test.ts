@@ -1,14 +1,11 @@
 // SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-
-// The SDK's shell quoting and nothing else: the real loader drags electron in behind it.
-vi.mock('@adapter-sdk', async () => await import('./fake-sdk'))
 
 import { parseRecordCheck, pipIsWhole, recordCheckCommand, venvRepair } from './venv-record'
 import type { InstalledDistribution, RecordCheck } from './venv-record'
