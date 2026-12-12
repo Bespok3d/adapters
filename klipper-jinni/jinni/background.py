@@ -26,9 +26,10 @@ def _report_stopped_task(task: asyncio.Task[None]) -> None:
     logger.error(TASK_STOPPED, task.get_name(), exc_info=task.exception())
 
 
-# The concrete coroutine type, not the Coroutine ABC: only it declares `__qualname__` to the type
-# checker. Quoted, because Python 3.11 (the printer's runtime) cannot subscript it at def time.
-def _start_background_task(background_task: "CoroutineType[Any, Any, None]") -> asyncio.Task[None]:
+# Quoted: the printer's Python 3.11 cannot subscript `CoroutineType` at runtime.
+def _start_background_task(
+    background_task: "CoroutineType[Any, Any, None]",
+) -> asyncio.Task[None]:
     task = asyncio.create_task(background_task, name=background_task.__qualname__)
     task.add_done_callback(_report_stopped_task)
     return task
