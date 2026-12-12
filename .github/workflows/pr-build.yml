@@ -32,7 +32,7 @@ jobs:
       - name: Stage the adapter as a package source dir
         run: sh scripts/stage-package.sh
 
-      - uses: Bespok3d/b3-builder@a16d46f587d7ee29c87a0b4a2616eb9f69fb75b9 # v0.1.0
+      - uses: Bespok3d/b3-builder@0cb173aeb5540b0b01eec5841d5f153d0d7ec3a6 # v0.1.2
         with:
           unit: repo
           source: dist/package
