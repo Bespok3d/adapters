@@ -75,11 +75,12 @@ bash klipper-jinni/scripts/check.sh    # the shared Klipper jinni base
 ```
 
 The client check runs on every top-level adapter folder with a `manifest.json`, so a new adapter is
-checked with no gate edit. For each one it runs its `typecheck` script, eslint with the app's functional-core rules
-(shipped in `@bespok3d/tooling`), vitest, and the app's manifest rules (shipped in
-`@bespok3d/contract`) on the manifest the release build would make. An adapter's client carries its
-own toolchain in its `package.json` (with a `typecheck` script that runs its compiler on both tsconfigs), a `tsconfig.json`, a `tsconfig.test.json`, an `eslint.config.mjs`,
-and a `client/metadata.ts` exporting `ADAPTER_MANIFEST_METADATA`.
+checked with no gate edit. For each one it runs its `typecheck` script, eslint with the app's
+functional-core rules (shipped in `@bespok3d/tooling`), vitest, and the app's manifest rules (shipped
+in `@bespok3d/contract`) on the manifest the release build would make. An adapter's client carries its
+own toolchain in its `package.json` (with a `typecheck` script that runs its compiler on both
+tsconfigs), a `tsconfig.json`, a `tsconfig.test.json`, an `eslint.config.mjs`, and a
+`client/metadata.ts` exporting `ADAPTER_MANIFEST_METADATA`.
 
 The gates use the shared toolchain, so no daemon virtualenv build is needed. They do expect the
 sibling repos checked out alongside this one in the same workspace, because both halves have a real

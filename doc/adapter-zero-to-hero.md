@@ -359,9 +359,9 @@ bash scripts/check.sh
 ```
 
 From the repo root. It finds your adapter by its `manifest.json`, with no gate edit, and checks your
-client the way the app will: its `typecheck` script, eslint with the app's rules, vitest, and the app's manifest rules on
-the manifest the release build makes. Then it runs your adapter's own gate on the jinni. Both test
-suites, the shared detectors, the size ceilings. CI runs the same thing, so green here is green there.
+client the way the app will: its `typecheck` script, eslint with the app's rules, vitest, and the
+app's manifest rules on the manifest the release build makes. Then it runs your adapter's own gate
+on the jinni. Both test suites, the shared detectors, the size ceilings. CI runs the same thing, so green here is green there.
 
 ## Then a real printer
 

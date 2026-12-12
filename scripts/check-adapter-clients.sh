@@ -10,7 +10,8 @@
 # esbuild) with a typecheck script that runs its compiler on tsconfig.json and tsconfig.test.json,
 # keeps eslint.config.mjs beside them, and declares its adapter facts in client/metadata.ts. The
 # adapter picks its compiler in that script because node_modules/.bin/tsc is not always the one it
-# means: with TypeScript 7 beside the 6.0 API that typescript-eslint needs, both ship a tsc.
+# means: the 6.0 compatibility package typescript-eslint needs pulls in TypeScript 6.0, whose tsc
+# competes with TypeScript 7's for that one link.
 #
 #   scripts/check-adapter-clients.sh             the toolchains are already installed
 #   scripts/check-adapter-clients.sh --install   runs npm ci in each adapter first, as CI does
@@ -57,7 +58,7 @@ check_adapter_client() {
     run_check "toolchain" toolchain_installed "$adapter_dir"
     return
   fi
-  run_check "typecheck"    npm run --silent --prefix "$adapter_dir" typecheck
+  run_check "typecheck"    npm run --prefix "$adapter_dir" typecheck
   run_check "eslint"       in_dir "$adapter_dir" "$node_bin/eslint" client
   run_check "vitest"       in_dir "$adapter_dir" "$node_bin/vitest" run
   run_check "manifest"     node "$REPO_ROOT/scripts/adapter-manifest-check.mjs" "$adapter_dir"
