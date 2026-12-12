@@ -9,7 +9,10 @@ agent that edits this repo. If you are a non-Claude tool, `AGENTS.md` points you
 ## What this repo ships
 
 - **`client/`**: the TypeScript half, loaded by the desktop app. Enrollment steps, the overlay unlock,
-  paths, package deployment, print state, reconnection, the venv, and `stock-patches.ts`.
+  paths, package deployment, print state, reconnection, the venv, and `stock-patches.ts`. It is
+  type-checked by TypeScript 7 (`typescript-native`), while `typescript` stays the 6.0 compatibility
+  package because typescript-eslint needs a compiler API that 7.0 does not ship. Both install a
+  `tsc`, so the `typecheck` script calls TypeScript 7 by its path.
 - **`jinni/`**: the Python half, deployed onto the printer. Board facts, kernel facts, device health,
   module loading, the boot control script.
 

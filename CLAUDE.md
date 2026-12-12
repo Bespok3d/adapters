@@ -76,7 +76,7 @@ come from the npm package `@bespok3d/tooling`, pinned in `package.json` (not ada
    workspace siblings, so a bare clone of only this repo cannot go green until they are present:
    - First: `npm ci` from the repo root (the shared detectors and lint rules ship in the
      `@bespok3d/tooling` package).
-   - Every adapter's client: `bash scripts/check-adapter-clients.sh` runs tsc, eslint with the app's
+   - Every adapter's client: `bash scripts/check-adapter-clients.sh` runs the client's `typecheck` script, eslint with the app's
      shared functional-core rules, vitest, and the app's manifest rules on every top-level adapter
      folder with a `manifest.json`, staged or not. Each client needs its own node toolchain (`npm ci --prefix <adapter>`,
      or pass `--install`), which installs the adapter SDK it is written against.

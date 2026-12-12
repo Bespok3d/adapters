@@ -90,7 +90,7 @@ keep a second copy.
 - **What it is.** The jinni's gate. Type checks and lints the jinni, runs its tests, runs the shared
   detectors, and holds a size ceiling on every file. The client is checked by the repo's
   `scripts/check-adapter-clients.sh`, the same for every adapter, so your client brings its own
-  `package.json`, `tsconfig.json`, `tsconfig.test.json`, `eslint.config.mjs` and a
+  `package.json` (with a `typecheck` script), `tsconfig.json`, `tsconfig.test.json`, `eslint.config.mjs` and a
   `client/metadata.ts` that exports `ADAPTER_MANIFEST_METADATA`. The repo's `scripts/check.sh` runs
   both.
 - **Why it is there.** It is the same thing CI runs. If it is green on your machine your pull request
