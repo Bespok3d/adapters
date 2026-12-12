@@ -5,6 +5,8 @@
 // client toolchain) therefore decides on each such dependency by name (a version pin goes stale on the
 // next bump), and its .npmrc makes npm stop the install on any script nobody has decided on. npm never asks allowScripts about the project itself,
 // so its own lockfile entry is left out even when it has a postinstall.
+// The npm floor in engines only warns on its own, so .npmrc also sets engine-strict: an older npm
+// ignores allowScripts, and would run every script.
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -49,6 +51,11 @@ function describeInstallScripts(folder) {
 
     it('requires an npm that enforces the list', () => {
       assert.equal(readJson(folder, 'package.json').engines?.npm, NPM_FLOOR)
+    })
+
+    it('refuses to install with an npm below that floor', () => {
+      const npmSettings = readFileSync(join(REPO_ROOT, folder, '.npmrc'), 'utf8')
+      assert.match(npmSettings, /^engine-strict=true$/m)
     })
 
     it('decides each entry with a plain yes or no, which is all npm takes as a decision', () => {
