@@ -12,8 +12,8 @@ If you are a non-Claude tool, `AGENTS.md` points you here.
 
 ## What this repo ships
 
-This is one repo holding the org's adapters as subdirectories, plus the `lib_bespok3d` submodule (shared
-gate detectors and helpers, not adapter code).
+This is one repo holding the org's adapters as subdirectories. The shared gate detectors and helpers
+come from the npm package `@bespok3d/tooling`, pinned in `package.json` (not adapter code).
 
 - `snapmaker-u1/`: the Snapmaker U1 adapter, in two halves.
   - A TypeScript **client** (`client/`): the app-side half. It discovers the printer, runs enrollment,
@@ -70,7 +70,7 @@ gate detectors and helpers, not adapter code).
 4. **Run the right gate and make it green.** Each adapter self-gates: `cd` into the adapter you changed
    and run `bash scripts/check.sh`. This repo's gate is NOT hermetic; it reaches workspace siblings, so a
    bare clone of only this repo cannot go green until they are present:
-   - First: `git submodule update --init` (the shared detectors live in the `lib_bespok3d` submodule).
+   - First: `npm ci` from the repo root (the shared detectors ship in the `@bespok3d/tooling` package).
    - `snapmaker-u1`: the client is written against `@adapter-sdk`, so it needs the desktop app repo
      checked out as a workspace sibling and uses the app's node toolchain (eslint, tsc, vitest); the jinni
      needs the `daemon` and `klipper-jinni` checked out (its mypy path). The gate runs eslint + tsc +

@@ -24,7 +24,7 @@ firmware update.
 
 ```sh
 git clone <your fork> && cd adapters
-git submodule update --init
+npm ci
 ```
 
 The gate is not hermetic. It reaches sibling checkouts in the same workspace directory, because both

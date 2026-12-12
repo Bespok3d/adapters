@@ -108,9 +108,10 @@ installed.
 ## Capability flags: say what your printer can do
 
 Your jinni advertises a set of flags. They gate which of the above are even offered. The Snapmaker U1
-advertises four: `overlay` (its writes need a write layer unlocked), `managed-service` (it can host
-services we define), `lmd-control` (it has a vendor display service that must be handled), and
-`kernel-modules` (modules can be loaded).
+advertises five: `overlay` (its writes need a write layer unlocked), `managed-service` (it can host
+services we define), `lmd-control` (it has a vendor display service that must be handled),
+`kernel-modules` (modules can be loaded), and `ui-modules` (its web interface loads the UI modules
+plugins place).
 
 Advertise only what you have verified. A flag you claim without support is a broken install for a user
 who picks the wrong plugin, and it is the failure mode this system exists to prevent.
