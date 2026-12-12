@@ -58,7 +58,7 @@ jobs:
         run: |
           daemon_dir="$(scripts/daemon-checkout.sh)"
           echo "B3D_DAEMON_DIR=$daemon_dir" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - name: Client toolchain (staging bundles the client, in the jinni tests and the release)
