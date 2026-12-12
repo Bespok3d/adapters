@@ -20,6 +20,10 @@ The adapter guides now point to the Bespok3d Discord, where Botspok3d answers qu
 The adapter is built against the same published release of the rules the app uses to talk to it.
 Nothing changes on the printer.
 
+The bundler that builds the adapter package moved to a release the test tools support, so the
+adapter's tools no longer disagree on which one to use. The built package is the same byte for byte.
+Nothing changes on the printer.
+
 ## 0.3.0
 
 A plugin can now add a small module to the printer's web interface. The printer says it can take
