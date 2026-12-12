@@ -80,11 +80,13 @@ come from the npm package `@bespok3d/tooling`, pinned in `package.json` (not ada
      shared functional-core rules, vitest, and the app's manifest rules on every top-level adapter
      folder with a `manifest.json`, staged or not. Each client needs its own node toolchain (`npm ci --prefix <adapter>`,
      or pass `--install`), which installs the adapter SDK it is written against.
-   - `snapmaker-u1`: the jinni needs the `daemon` and `klipper-jinni` checked out (its mypy path). Its
-     own gate runs a size ratchet on both halves, ruff + mypy + pytest on the jinni, plus the shared
+   - The daemon: the gates that need it get it from `scripts/daemon-checkout.sh`, which fetches the one
+     daemon commit the repo pins into `~/.cache/bespok3d/` once and reuses it. To check against a daemon
+     you are changing, set `B3D_DAEMON_DIR` to its absolute path. No sibling checkout is read.
+   - `snapmaker-u1`: the jinni needs the daemon and `klipper-jinni` (its mypy path). Its own gate runs a size ratchet on both halves, ruff + mypy + pytest on the jinni, plus the shared
      detectors.
    - `klipper-jinni`: it speaks the daemon's `protocol` and the together tests drive the daemon `core`
-     over the socket, so it needs the `daemon` checked out as a workspace sibling. The gate runs ruff +
+     over the socket, so it needs the pinned daemon. The gate runs ruff +
      mypy + pytest (isolation tests and together tests), a size ratchet, plus the shared detectors.
 5. **On a gate failure, fix the cause.** Never hand-wave a real smell away. If a detector is genuinely
    wrong about a line, the fix is a per-instance justified allow at the smell

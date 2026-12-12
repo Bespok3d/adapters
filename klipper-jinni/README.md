@@ -74,10 +74,11 @@ bash scripts/check.sh
 
 The gate runs the size ratchet, ruff, mypy, and pytest, covering both the isolation tests (the jinni
 on its own) and the together tests (the jinni driven over the socket). It uses the shared toolchain,
-so no daemon virtualenv build is needed, but it does need the sibling `daemon` repo checked out
-alongside `adapters/`, because the jinni speaks the daemon's `protocol` package and the together tests
-drive the daemon over the socket. The gate also needs the shared gate helpers; run `npm ci` once
-from the repo root.
+so no daemon virtualenv build is needed. It does need the daemon source, because the jinni speaks the
+daemon's `protocol` package and the together tests drive the daemon over the socket: the gate fetches
+the daemon commit the repo pins (`scripts/daemon-checkout.sh`) into `~/.cache/bespok3d/` once and
+reuses it. To test against a daemon you are changing, set `B3D_DAEMON_DIR` to its absolute path. The
+gate also needs the shared gate helpers; run `npm ci` once from the repo root.
 
 ## Contributing
 

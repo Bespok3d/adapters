@@ -14,17 +14,27 @@ ADAPTERS_DIR = JINNI_DIR.parent.parent  # the org's adapters/ tree
 KLIPPER_JINNI_DIR = ADAPTERS_DIR / "klipper-jinni"
 
 
-def daemon_dir_from(environment: Mapping[str, str], workspace_root: Path) -> Path:
-    """Where the daemon repo holding the `protocol` package sits for this run.
+DAEMON_DIR_MISSING = (
+    "B3D_DAEMON_DIR names no daemon folder by an absolute path. Run the tests through "
+    "scripts/check.sh, or from snapmaker-u1/ run: "
+    'export B3D_DAEMON_DIR="$(../scripts/daemon-checkout.sh)"'
+)
 
-    A CI runner checks out one repo, so the daemon cannot be a workspace sibling there. The workflow
-    fetches it at a pinned commit and names where it landed in B3D_DAEMON_DIR; a developer workspace
-    has it next to adapters/ and sets nothing.
+
+def daemon_dir_from(environment: Mapping[str, str]) -> Path:
+    """Where the daemon source holding the `protocol` package sits for this run.
+
+    The repo checks its adapters against one pinned daemon commit, which scripts/daemon-checkout.sh
+    fetches and names in B3D_DAEMON_DIR. A daemon that happens to sit beside the repo is not that
+    commit, so it is never guessed.
     """
-    return Path(environment.get("B3D_DAEMON_DIR") or workspace_root / "daemon").resolve()
+    daemon_dir = Path(environment.get("B3D_DAEMON_DIR") or "")
+    if not daemon_dir.is_absolute() or not daemon_dir.is_dir():
+        raise RuntimeError(DAEMON_DIR_MISSING)
+    return daemon_dir.resolve()
 
 
-DAEMON_DIR = daemon_dir_from(os.environ, ADAPTERS_DIR.parent)
+DAEMON_DIR = daemon_dir_from(os.environ)
 
 sys.path.insert(0, str(DAEMON_DIR))
 sys.path.insert(0, str(KLIPPER_JINNI_DIR))

@@ -4,18 +4,18 @@
 # The klipper-jinni app's own gate. klipper-jinni is a separate app from the daemon: the shared
 # klipper jinni runtime that device adapters (snapmaker-u1, future Voron) extend. Its toolchain is
 # the shared one, so this repo no longer needs the daemon's venv built to be green. It does still
-# need the daemon CHECKED OUT: it speaks the daemon's `protocol` package and the together tests
-# drive the daemon's `core` seam over the socket. Isolation tests (the jinni alone) and together
-# tests both run here. Exits non-zero on any failure.
+# need the daemon source: it speaks the daemon's `protocol` package and the together tests drive the
+# daemon's `core` seam over the socket, so the gate fetches the daemon commit the repo pins.
+# Isolation tests (the jinni alone) and together tests both run here. Exits non-zero on any failure.
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # The shared gate helpers and the detectors that enforce a workspace-wide rule live in one place: the
 # npm package @bespok3d/tooling, pinned in the package.json at the root of this repo, one level up.
 # This is the only line that knows where they are.
-B3D_TOOLING="${B3D_TOOLING:-$(cd "$REPO_ROOT/.." && npx --no-install b3d-tooling-path 2> /dev/null)}"
+B3D_TOOLING="${B3D_TOOLING:-$(cd "$REPO_ROOT/.." && npx --no-install b3d-tooling-path || true)}"
 if [ ! -f "$B3D_TOOLING/gate-lib.sh" ]; then
-    echo "The shared gate helpers are missing: @bespok3d/tooling is not installed." >&2
+    echo "The shared gate helpers are missing or out of date: @bespok3d/tooling is not installed as pinned." >&2
     echo "Run this once from the repo root, then try again:" >&2
     echo "  npm ci" >&2
     exit 1
@@ -25,7 +25,9 @@ fi
 
 cd "$REPO_ROOT" || exit 1
 
-DAEMON_DIR="$REPO_ROOT/../../daemon"
+# The daemon is no sibling of this repo: the jinni is checked against the daemon commit the repo pins.
+B3D_DAEMON_DIR="$("$REPO_ROOT/../scripts/daemon-checkout.sh")" || exit 1
+export B3D_DAEMON_DIR
 
 echo ""
 echo "klipper-jinni gate"
@@ -36,7 +38,7 @@ run_check "size ratchet"  "$B3D_PY" scripts/size_ratchet.py
 run_check "ruff"          ruff_in_dir "$REPO_ROOT" jinni tests
 # The shared `protocol` package is the daemon's, so the type checker resolves it the same way the
 # tests' conftest does.
-export MYPYPATH="$REPO_ROOT:$DAEMON_DIR"
+export MYPYPATH="$REPO_ROOT:$B3D_DAEMON_DIR"
 run_check "mypy"          mypy_in_dir "$REPO_ROOT" jinni
 unset MYPYPATH
 run_check "pytest"        pytest_in_dir "$REPO_ROOT" tests

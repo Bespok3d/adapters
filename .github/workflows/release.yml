@@ -49,20 +49,17 @@ jobs:
           workflow_pinning_check .
           shellcheck_repo .
           gate_summary
-      - uses: actions/checkout@v7
-        with:
-          repository: Bespok3d/daemon
-          ref: bb45ed7e88220c91ed67e154ca882ae581df5cb4
-          path: daemon
-          persist-credentials: false
+      # scripts/daemon-checkout.sh is the one place that names the daemon commit the jinni tests use.
+      - name: Fetch the pinned daemon
+        run: |
+          daemon_dir="$(scripts/daemon-checkout.sh)"
+          echo "B3D_DAEMON_DIR=$daemon_dir" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - name: Client toolchain (staging bundles the client, in the jinni tests and the release)
         run: npm ci --prefix snapmaker-u1
       - name: Jinni tests
-        env:
-          B3D_DAEMON_DIR: ${{ github.workspace }}/daemon
         run: |
           . "$(npx --no-install b3d-tooling-path)/gate-lib.sh"
           b3d_python_tools

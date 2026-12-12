@@ -1,22 +1,33 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The jinni's tests import the daemon's `protocol` package, so they must find the daemon repo.
+"""The jinni's tests import the daemon's `protocol` package, so they must find the daemon source.
 
-A developer workspace has it next to adapters/. A CI runner has one repo checked out and fetches the
-daemon itself, so it names the landing place instead. Both must resolve, or the suite cannot even be
-collected on a single-repo runner.
+The repo checks against one pinned daemon commit and names where it landed in B3D_DAEMON_DIR. A
+daemon beside the repo may be any commit, so the tests take only the named one and stop with the fix
+when there is none.
 """
 from pathlib import Path
 
+import pytest
 from conftest import daemon_dir_from
 
 
-def test_daemon_dir_is_the_workspace_sibling_when_ci_names_nothing() -> None:
-    assert daemon_dir_from({}, Path("/workspace")) == Path("/workspace/daemon")
+def test_daemon_dir_is_the_one_the_gate_named(tmp_path: Path) -> None:
+    fetched_into = tmp_path / "daemon-0123abc"
+    fetched_into.mkdir()
+
+    assert daemon_dir_from({"B3D_DAEMON_DIR": str(fetched_into)}) == fetched_into.resolve()
 
 
-def test_daemon_dir_follows_the_path_ci_fetched_the_daemon_into() -> None:
-    fetched_into = "/runner/work/adapters/adapters/daemon"
-    resolved = daemon_dir_from({"B3D_DAEMON_DIR": fetched_into}, Path("/workspace"))
-
-    assert resolved == Path(fetched_into)
+@pytest.mark.parametrize(
+    "environment",
+    [
+        {},
+        {"B3D_DAEMON_DIR": ""},
+        {"B3D_DAEMON_DIR": "daemon"},
+        {"B3D_DAEMON_DIR": "/no/such/daemon"},
+    ],
+)
+def test_no_daemon_folder_named_stops_with_the_fix(environment: dict[str, str]) -> None:
+    with pytest.raises(RuntimeError, match="daemon-checkout.sh"):
+        daemon_dir_from(environment)

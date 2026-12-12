@@ -9,11 +9,9 @@ name: pr-gate
 #
 # This gate runs the shared tooling, every adapter's client check (scripts/check-adapter-clients.sh:
 # type-check, lint, tests and the app's manifest rules, on any adapter directory a pull request adds),
-# plus the snapmaker-u1 jinni's own pytest suite, not each adapter's full scripts/check.sh. Those
-# scripts are coupled to the whole workspace: klipper-jinni drives the daemon core over a socket, and
-# snapmaker-u1's mypy step type-checks the jinni against the daemon and klipper-jinni sources. A
-# single-repo runner has neither, so the coupled suite cannot run here yet; this gate delivers the
-# shared-tooling, client and jinni-test reach in the meantime.
+# plus the snapmaker-u1 jinni's own pytest suite, not each adapter's full scripts/check.sh. The
+# klipper-jinni gate and the snapmaker-u1 ruff, mypy and size checks run only in those scripts, not in
+# this job yet. Both here and locally, scripts/daemon-checkout.sh fetches the pinned daemon they need.
 # The jinni suite stages the adapter package, which bundles the client, so it runs after the client
 # check has installed each adapter's node toolchain.
 #
@@ -53,28 +51,22 @@ jobs:
         with:
           python-version: '3.11'
 
-      # The jinni imports the daemon's protocol package, which is a workspace sibling and not a
-      # dependency this repo can install. Fetched after the scans above so they never walk it, and
-      # pinned to a commit so a push to the daemon cannot change what this gate executes.
-      - uses: actions/checkout@v7
-        with:
-          repository: Bespok3d/daemon
-          ref: bb45ed7e88220c91ed67e154ca882ae581df5cb4
-          path: daemon
-          persist-credentials: false
+      # The jinni imports the daemon's protocol package and the client tests read its startup script.
+      # scripts/daemon-checkout.sh is the one place that names the daemon commit; it fetches that
+      # commit outside the repo, so the scans above never walk it and a push to the daemon cannot
+      # change what this job executes.
+      - name: Fetch the pinned daemon
+        run: |
+          daemon_dir="$(scripts/daemon-checkout.sh)"
+          echo "B3D_DAEMON_DIR=$daemon_dir" >> "$GITHUB_ENV"
 
-      # Installs each adapter's client toolchain, then checks every adapter's client. The snapmaker-u1
-      # client tests read the daemon's startup script, so they find the daemon where it was fetched.
+      # Installs each adapter's client toolchain, then checks every adapter's client.
       - name: Adapter clients (types, lint, tests, manifest)
-        env:
-          B3D_DAEMON_DIR: ${{ github.workspace }}/daemon
         run: scripts/check-adapter-clients.sh --install
 
       # Runs even when the client check failed, so one failure does not hide another.
       - name: Jinni tests (snapmaker-u1)
         if: ${{ !cancelled() }}
-        env:
-          B3D_DAEMON_DIR: ${{ github.workspace }}/daemon
         run: |
           . "$(npx --no-install b3d-tooling-path)/gate-lib.sh"
           b3d_python_tools

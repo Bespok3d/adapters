@@ -16,7 +16,8 @@ from core import jinni_client
 from jinni.klipper import KlipperPrinterJinni
 
 _KLIPPER_JINNI_ROOT = Path(__file__).resolve().parents[2]
-_DAEMON_ROOT = _KLIPPER_JINNI_ROOT.parent.parent / "daemon"
+# The parent conftest has already stopped the run when B3D_DAEMON_DIR names no daemon folder.
+_DAEMON_ROOT = Path(os.environ["B3D_DAEMON_DIR"]).resolve()
 
 _RESTART_COMMANDS = {
     "klipper": "/etc/init.d/S60klipper restart",

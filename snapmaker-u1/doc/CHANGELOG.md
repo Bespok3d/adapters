@@ -34,6 +34,10 @@ The adapter's computer half is now checked in this repo the same way the app che
 app's code rules, its tests, and the rules the app applies to the adapter's description. A new
 adapter added to this repo gets the same checks with no extra setup. Nothing changes on the printer.
 
+The repo's checks now run on their own, from any folder: they fetch the one daemon version the
+adapter is checked against, instead of using whatever daemon copy sits next to the repo. A check
+also catches a test device path the adapter does not declare. Nothing changes on the printer.
+
 ## 0.3.0
 
 A plugin can now add a small module to the printer's web interface. The printer says it can take

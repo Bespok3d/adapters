@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { isAbsolute, join } from 'node:path'
 
 import type { AdapterPrinter } from '@bespok3d/contract/adapter-sdk'
 
@@ -35,15 +34,25 @@ const PATHS_JSON = jsonBeside('../jinni/paths.json')
 
 const VERSION_JSON = jsonBeside('../jinni/version.json')
 
-// CI fetches the daemon at a pinned commit and names where it landed in B3D_DAEMON_DIR; a developer
-// workspace has it beside this repo. The jinni tests find it the same way.
+// The repo checks against one pinned daemon commit, which scripts/daemon-checkout.sh fetches and names
+// in B3D_DAEMON_DIR. A daemon beside the repo may be any commit, so it is never guessed. The jinni tests
+// find it the same way.
+// Read inside the tests that need it, so a missing daemon fails only those and every other test runs.
 function daemonFile(fileName: string): string {
-  const daemonDir = process.env.B3D_DAEMON_DIR || fileURLToPath(new URL('../../../daemon', import.meta.url))
+  const daemonDir = process.env.B3D_DAEMON_DIR
+  if (!daemonDir || !isAbsolute(daemonDir)) {
+    throw new Error(
+      'B3D_DAEMON_DIR names no daemon by an absolute path: the pinned daemon could not be fetched (see ' +
+        'the message from scripts/daemon-checkout.sh above), or set B3D_DAEMON_DIR to a daemon checkout.',
+    )
+  }
 
   return readFileSync(join(daemonDir, fileName), 'utf-8')
 }
 
-const DAEMON_STARTUP_SCRIPT = daemonFile('s10bespok3d-daemon')
+function daemonStartupScript(): string {
+  return daemonFile('s10bespok3d-daemon')
+}
 
 const SAMPLE_NGINX = ['server {', '    listen 80;', '    location / { }', '}'].join('\n')
 
@@ -116,18 +125,18 @@ describe('patchS90lmd', () => {
 
 describe('s10bespok3d-daemon startup script', () => {
   it('points DAEMON_DIR at var/lib/daemon and never the legacy var/lib/demon', () => {
-    expect(DAEMON_STARTUP_SCRIPT).toContain('DAEMON_DIR=/userdata/bespok3d/var/lib/daemon')
-    expect(DAEMON_STARTUP_SCRIPT).not.toContain('var/lib/demon')
+    expect(daemonStartupScript()).toContain('DAEMON_DIR=/userdata/bespok3d/var/lib/daemon')
+    expect(daemonStartupScript()).not.toContain('var/lib/demon')
   })
 
   it('frees port 4269 in the start branch so an orphaned daemon cannot block the bind', () => {
-    expect(DAEMON_STARTUP_SCRIPT).toContain('free_port')
-    expect(DAEMON_STARTUP_SCRIPT).toMatch(/start\)[\s\S]*free_port/)
+    expect(daemonStartupScript()).toContain('free_port')
+    expect(daemonStartupScript()).toMatch(/start\)[\s\S]*free_port/)
   })
 
   it('defines rotate_log and calls it before nohup in the start branch', () => {
-    expect(DAEMON_STARTUP_SCRIPT).toContain('rotate_log()')
-    const startBlock = startBranchOf(DAEMON_STARTUP_SCRIPT)
+    expect(daemonStartupScript()).toContain('rotate_log()')
+    const startBlock = startBranchOf(daemonStartupScript())
     const rotateIndex = startBlock.indexOf('rotate_log')
     const nohupIndex = startBlock.indexOf('nohup')
     expect(rotateIndex).toBeGreaterThanOrEqual(0)
@@ -136,16 +145,16 @@ describe('s10bespok3d-daemon startup script', () => {
   })
 
   it('rotates unconditionally on every start so retries do not accumulate tracebacks', () => {
-    expect(DAEMON_STARTUP_SCRIPT).not.toContain('LOG_MAX_BYTES')
-    expect(DAEMON_STARTUP_SCRIPT).not.toContain('rotate_log_if_too_big')
-    const rotateBody = DAEMON_STARTUP_SCRIPT.match(/rotate_log\(\)\s*{([\s\S]*?)}/)
+    expect(daemonStartupScript()).not.toContain('LOG_MAX_BYTES')
+    expect(daemonStartupScript()).not.toContain('rotate_log_if_too_big')
+    const rotateBody = daemonStartupScript().match(/rotate_log\(\)\s*{([\s\S]*?)}/)
     expect(rotateBody, 'rotate_log body must exist').toBeTruthy()
     expect(rotateBody![1]).not.toMatch(/wc -c|LOG_MAX_BYTES|-le|-gt/)
   })
 
   it('rotates by renaming to .prev so the verify step shows only this attempt log', () => {
-    expect(DAEMON_STARTUP_SCRIPT).toMatch(/mv "\$LOG_FILE" "\$LOG_FILE\.prev"/)
-    expect(DAEMON_STARTUP_SCRIPT).not.toMatch(/\$LOG_FILE\.1/)
+    expect(daemonStartupScript()).toMatch(/mv "\$LOG_FILE" "\$LOG_FILE\.prev"/)
+    expect(daemonStartupScript()).not.toMatch(/\$LOG_FILE\.1/)
   })
 })
 

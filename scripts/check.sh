@@ -18,9 +18,9 @@ FAILED=""
 # The detectors that enforce a workspace-wide rule live in one place and are invoked by every repo's
 # gate. They ship as the npm package @bespok3d/tooling, pinned in package.json. This is the only line
 # that knows where they are.
-B3D_TOOLING="${B3D_TOOLING:-$(npx --no-install b3d-tooling-path 2> /dev/null)}"
+B3D_TOOLING="${B3D_TOOLING:-$(npx --no-install b3d-tooling-path || true)}"
 if [ ! -f "$B3D_TOOLING/release-trigger-detector.mjs" ]; then
-  echo "The shared gate helpers are missing: @bespok3d/tooling is not installed." >&2
+  echo "The shared gate helpers are missing or out of date: @bespok3d/tooling is not installed as pinned." >&2
   echo "Run this once from the repo root, then try again:" >&2
   echo "  npm ci" >&2
   exit 1
@@ -58,7 +58,8 @@ fi
 echo ""
 echo "=== this gate ==="
 if command -v shellcheck >/dev/null 2>&1; then
-  if shellcheck "$REPO_ROOT/scripts/check.sh" "$REPO_ROOT/scripts/check-adapter-clients.sh"; then
+  if shellcheck "$REPO_ROOT/scripts/check.sh" "$REPO_ROOT/scripts/check-adapter-clients.sh" \
+      "$REPO_ROOT/scripts/daemon-checkout.sh"; then
     echo "  shellcheck root scripts  ok"
   else
     FAILED="$FAILED adapters/scripts"
