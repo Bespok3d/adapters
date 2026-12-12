@@ -16,6 +16,16 @@ ADAPTERS_ROOT = Path(__file__).resolve().parents[3]
 STAGE_DIR = ADAPTERS_ROOT / "dist" / "package"
 SOURCE_MANIFEST = json.loads((ADAPTERS_ROOT / "snapmaker-u1" / "manifest.json").read_text())
 PACKAGE_DIR = STAGE_DIR / SOURCE_MANIFEST["name"]
+JUDGED_MANIFEST_SCRIPT = """
+import { pathToFileURL } from "node:url"
+const { adapterReleasedManifest } = await import(pathToFileURL(process.argv[1]).href)
+const released = await adapterReleasedManifest(process.argv[2])
+if ("problem" in released) {
+  process.stderr.write(`The adapter ${released.problem}\n`)
+  process.exit(1)
+}
+process.stdout.write(JSON.stringify(released.manifest))
+"""
 
 
 def _stage() -> None:
@@ -77,6 +87,31 @@ def test_staged_manifest_is_the_source_manifest_plus_the_client_metadata() -> No
     assert manifest["kind"] == "adapter"
     assert isinstance(manifest["sdk_version"], int)
     assert list(manifest["step_labels"]) == [step["id"] for step in manifest["adapter"]["steps"]]
+
+
+def _manifest_the_pull_request_check_judges() -> dict:
+    judged = subprocess.run(
+        [
+            "node",
+            "--input-type=module",
+            "-e",
+            JUDGED_MANIFEST_SCRIPT,
+            str(ADAPTERS_ROOT / "scripts" / "released-manifest.mjs"),
+            str(ADAPTERS_ROOT / "snapmaker-u1"),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return json.loads(judged.stdout)
+
+
+def test_the_release_ships_the_manifest_the_pull_request_check_judges() -> None:
+    _stage()
+
+    assert (
+        _staged_manifest() == _manifest_the_pull_request_check_judges()
+    ), "a release must ship the very manifest its pull request was checked on"
 
 
 def test_the_changelog_the_manifest_names_is_staged_because_the_release_attaches_it() -> None:

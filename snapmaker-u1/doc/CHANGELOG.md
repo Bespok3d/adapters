@@ -38,6 +38,13 @@ The repo's checks now run on their own, from any folder: they fetch the one daem
 adapter is checked against, instead of using whatever daemon copy sits next to the repo. A check
 also catches a test device path the adapter does not declare. Nothing changes on the printer.
 
+The release and the pull-request check now build the adapter's description the same way, from one
+script, and a test fails if the release stops using it. The tests for the daemon's startup script
+moved to the daemon, where that script lives. Nothing changes on the printer.
+
+The publishing guide now says how an adapter reaches users today: one signed package, picked up by
+the app without an app release.
+
 ## 0.3.0
 
 A plugin can now add a small module to the printer's web interface. The printer says it can take

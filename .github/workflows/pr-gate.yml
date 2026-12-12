@@ -51,7 +51,7 @@ jobs:
         with:
           python-version: '3.11'
 
-      # The jinni imports the daemon's protocol package and the client tests read its startup script.
+      # The jinni imports the daemon's protocol package.
       # scripts/daemon-checkout.sh is the one place that names the daemon commit; it fetches that
       # commit outside the repo, so the scans above never walk it and a push to the daemon cannot
       # change what this job executes.

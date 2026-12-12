@@ -20,6 +20,7 @@
 #
 # The manifest is snapmaker-u1/manifest.json plus the adapter facts the client declares in
 # client/metadata.ts, so the step lists the app shows come from the same code that runs the steps.
+# scripts/released-manifest.mjs builds it, for this script and for the pull-request check alike.
 #
 # tests/ and __pycache__ are never copied, from either source tree, at the copy: stronger than
 # excluding them at pack time.
@@ -45,8 +46,6 @@ stage_dir="$REPO_DIR/dist/package/$package_name"
 files_root="$stage_dir/files"
 jinni_root="$files_root/jinni"
 shared_root="$jinni_root/jinni"
-build_dir="$(mktemp -d)"
-trap 'rm -rf "$build_dir"' EXIT
 
 rm -rf "$REPO_DIR/dist/package"
 mkdir -p "$shared_root"
@@ -55,16 +54,8 @@ mkdir -p "$shared_root"
   --target=es2022 --tsconfig="$ADAPTER_DIR/tsconfig.json" --log-level=warning \
   --outfile="$files_root/client.js"
 
-# The metadata module is run, not parsed: bundled for node, imported, and its value printed as JSON.
-"$ESBUILD" "$ADAPTER_DIR/client/metadata.ts" --bundle --format=esm --platform=node \
-  --target=es2022 --tsconfig="$ADAPTER_DIR/tsconfig.json" --log-level=warning \
-  --outfile="$build_dir/metadata.mjs"
-node --input-type=module -e '
-import { pathToFileURL } from "node:url"
-const metadataModule = await import(pathToFileURL(process.argv[1]).href)
-process.stdout.write(JSON.stringify(metadataModule.ADAPTER_MANIFEST_METADATA))
-' "$build_dir/metadata.mjs" > "$build_dir/metadata.json"
-jq -s '.[0] + .[1]' "$MANIFEST" "$build_dir/metadata.json" > "$stage_dir/manifest.json"
+# The same released manifest the pull-request check judges, so the two describe one adapter.
+node "$SCRIPT_DIR/write-released-manifest.mjs" "$ADAPTER_DIR" "$stage_dir/manifest.json"
 
 # The shared klipper jinni runtime, recursively, excluding __pycache__.
 ( cd "$SHARED_JINNI_DIR" && find . -type f -name '*.py' ! -path '*/__pycache__/*' ) \

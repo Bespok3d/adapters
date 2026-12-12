@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { adapterManifestProblem, releasedManifest } from './adapter-manifest.mjs'
+import { adapterManifestProblem } from './adapter-manifest.mjs'
+import { releasedManifest } from './released-manifest.mjs'
 
 const STEP_IDS = ['preflight', 'verify', 'remove-boot-hook', 'start-daemon', 'remove-files', 'power-cycle']
 
@@ -47,13 +48,13 @@ describe('the released adapter manifest', () => {
   })
 
   it('passes when the declared facts are complete', () => {
-    assert.equal(adapterManifestProblem(packageManifest(), declaredMetadata()), undefined)
+    assert.equal(adapterManifestProblem(releasedManifest(packageManifest(), declaredMetadata())), undefined)
   })
 
   it('names the problem when the package is not an adapter', () => {
     const plugin = { ...packageManifest(), kind: 'plugin' }
 
-    assert.equal(adapterManifestProblem(plugin, declaredMetadata()), 'package is not an adapter')
+    assert.equal(adapterManifestProblem(releasedManifest(plugin, declaredMetadata())), 'package is not an adapter')
   })
 
   it('names a lifecycle step the client does not serve', () => {
@@ -61,6 +62,6 @@ describe('the released adapter manifest', () => {
     const lifecycle = { ...metadata.adapter.lifecycle, reboot: ['power-cycle', 'reflash'] }
     const unserved = { ...metadata, adapter: { ...metadata.adapter, lifecycle } }
 
-    assert.equal(adapterManifestProblem(packageManifest(), unserved), 'names a step reflash its client does not serve')
+    assert.equal(adapterManifestProblem(releasedManifest(packageManifest(), unserved)), 'names a step reflash its client does not serve')
   })
 })

@@ -27,14 +27,6 @@ fi
 # shellcheck source=/dev/null
 . "$B3D_TOOLING/gate-lib.sh"
 
-# The snapmaker-u1 client tests read the daemon's startup script, from the daemon commit the repo pins.
-# A failed fetch leaves it unset, so only those tests fail, naming the cause, and every other check runs.
-if B3D_DAEMON_DIR="$("$REPO_ROOT/scripts/daemon-checkout.sh")"; then
-  export B3D_DAEMON_DIR
-else
-  unset B3D_DAEMON_DIR
-fi
-
 INSTALL=false
 [ "${1:-}" = "--install" ] && INSTALL=true
 

@@ -10,11 +10,11 @@ New to this? Read [overview.md](overview.md) first.
 ```text
 adapters/
   <your-printer>/
+    manifest.json      the package identity both halves ship under
     client/            the app half:     TypeScript, runs on the user's computer
     jinni/             the printer half: Python, runs on the printer
       paths.json         where things live on this printer
       version.json       the jinni version, written once
-      manifest.json      the package identity this jinni ships under
     testkit/           a fake printer to test against, no hardware needed
     scripts/check.sh   this adapter's gate (the jinni)
   klipper-jinni/       shared Klipper runtime, not yours, you build on it
@@ -60,17 +60,20 @@ against, which is what lets one plugin install on printers that agree on nothing
 - **What it is.** One key, `jinni_version`. The version of the printer half.
 - **Why it is there.** The jinni updates on its own schedule, separately from the app and from the
   daemon. The client reads this same file, so the app can tell a user their printer is running an
-  older jinni than the one the app is carrying, and offer to update just that.
+  older jinni than the one in the adapter copy it uses, and offer to update just that.
 
 There is no version number typed anywhere else. The app derives it, and the build fails if you try to
 keep a second copy.
 
-## `jinni/manifest.json`
+## `manifest.json`
 
-- **What it is.** The package identity: the name the jinni is published under, its version, the
-  minimum daemon it works with, and the capability it requires of a printer.
-- **Why it is there.** The jinni ships as a signed package like everything else Bespok3d installs. This
-  is the file that makes it one.
+- **What it is.** The package identity: the name the adapter is published under, its version, the
+  capability it requires of a printer, and the oldest daemon (`min_daemon_version`) and app
+  (`min_app_version`) it works with. The build adds what your client declares in
+  `client/metadata.ts`.
+- **Why it is there.** Both halves ship together as one signed package, like everything else Bespok3d
+  installs, and reach users without an app release. This is the file that makes it one. Publishing:
+  [publishing-an-adapter.md](publishing-an-adapter.md).
 
 ## `testkit/`
 

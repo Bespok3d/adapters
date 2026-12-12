@@ -12,8 +12,8 @@ This page is what happens after the code works. Get there with
 2. Sign off your commits.
 3. The gate has to be green.
 4. A maintainer reviews it, merges it, and tags a release.
-5. The printer half is built and signed by CI and published for the app to fetch.
-6. The app half ships with the next app release.
+5. CI builds and signs one package holding both halves and lists it for the app.
+6. The app picks it up from the list. No app release is needed.
 
 ## What has to be in the pull request
 
@@ -52,57 +52,65 @@ agreement.
 
 ## What the maintainer does after merging
 
-The two halves publish differently, because they run in different places.
+Both halves ship together, as one signed adapter package, and reach users without an app release.
 
-### The printer half publishes as a signed package
+### One signed package carries both halves
 
-Your jinni ships the same way every other thing Bespok3d installs does: as one signed package per
-adapter.
+- **What it is.** A maintainer pushes a tag of the form `<your-printer>-v<version>`, where the version
+  is the one in `<your-printer>/manifest.json`. CI refuses anything that is not a release tag or whose
+  number disagrees with the manifest, runs the shared checks, stages the package, and hands it to the
+  org's build action, which packs it, stamps the publisher, and signs it. The package holds your
+  client, bundled for the app's sandbox, and your jinni, laid out as it sits on the printer. When the
+  release is published, CI registers it in the official Bespok3d list the app reads, and a live
+  release appears there once it is promoted.
+- **Why it is there.** The app verifies the signature, and every file in the package, before it runs
+  a line of it, on every load. That is what makes it safe to run an adapter written by someone the
+  user has never met, and it is why signing is done by the build rather than on anyone's laptop.
 
-- **What it is.** A maintainer pushes a tag of the form `jinni-<your-printer>-v<version>`. CI refuses
-  anything that is not a release tag, runs the shared checks, stages the package contents, and hands
-  them to the org's build action, which packs the package, stamps the publisher, and signs it. The
-  result is a release asset the app can fetch.
-- **Why it is there.** The user's app verifies the signature before installing. That is what makes it
-  safe to install an adapter written by someone the user has never met, and it is why signing is done
-  by the build rather than on anyone's laptop.
+Your `<your-printer>/manifest.json` carries a placeholder publisher in the source tree. Leave it. The
+build stamps the real one, and a placeholder that reached a built package would be a defect.
 
-Your `jinni/manifest.json` carries a placeholder publisher in the source tree. Leave it. The build
-stamps the real one, and a placeholder that reached a built package would be a defect.
+### How it reaches users
 
-Because the printer half is a package, it updates on its own. A fix to your jinni reaches users
-without waiting for an app release, and the app tells a user when their printer is running an older
-one than the app carries.
+- **A new adapter** shows up in the app by itself the next time the app reads the official list. No
+  app release is needed.
+- **A change to an adapter the user already has** is offered, not forced: an update when the list
+  holds a newer version, a rollback when it holds an older one. The copy a printer runs changes only
+  when the user presses the button, so a fix to your client or your jinni reaches users as soon as it
+  is listed and they accept it.
+- **A pulled version** is never offered. When the version a user holds is pulled, the offer to move
+  says why, if you gave a reason. When the whole adapter leaves the list, the user is told, and a
+  copy no printer uses and the app did not ship with is removed.
+- **A newer app or adapter SDK.** An app only takes an adapter package built for an adapter SDK it
+  supports, and for an app at least as new as the package's `min_app_version`. A user whose app is
+  older keeps the copy they have until they update the app.
 
-### The app half ships with the app
+The app also ships with a copy of the adapters it bundles, and of the daemon, so a printer that
+answers on SSH and nothing else can still be enrolled with no internet. That bundled copy is the
+floor. The list never swaps a copy in use on its own; an app update can bring a newer bundled copy.
 
-The client is compiled into the desktop app build. It reaches users in the next app release, not
-before.
+### Release wiring
 
-Two consequences worth knowing:
-
-- A change to your client waits for an app release. Put anything that will need fast fixes on the
-  jinni side where you can.
-- The app carries a copy of the daemon and the printer half for the adapters it bundles, so a printer
-  that answers on SSH and nothing else can still be enrolled with no internet. That is why the first
-  install works on a printer that has never been online.
+Today the release workflow, the tag check and the build step are written for `snapmaker-u1` only.
+A new adapter needs its own release wiring before its first tag, and the maintainer adds it.
 
 ### Discovery
 
-For the app to pick your adapter automatically for a discovered printer, the app has to map that
-printer's announced vendor and model to your adapter id. That mapping lives in the app repo, so the
-maintainer adds it when your adapter is merged. Tell them in the pull request exactly what your
-printer announces itself as.
+Which adapter the app suggests for a discovered printer is decided in the app, from the vendor and
+model the printer announces. Say in your pull request what your printer announces. The maintainer
+adds the match to the app, and that part ships with an app release. Until then your adapter still
+appears in the app's adapter picker, so users can choose it by hand.
 
 ## Versions
 
-| Half | Where its version lives | Who bumps it |
+| What | Where its version lives | Who bumps it |
 | --- | --- | --- |
-| The jinni | `jinni/version.json`, mirrored in `jinni/manifest.json` | you, in the change |
-| The client | `version` in your entry module | you, in the change |
+| The adapter package | `version` in `<your-printer>/manifest.json` | you, in any change you want released |
+| The jinni | `jinni/version.json` | you, when you change the jinni |
 
-Bump the half you changed. If you changed both, bump both. There is no third place to update: the app
-reads the jinni version out of the same file the jinni does.
+Every release is a new package version, whichever half changed. Bump the jinni version as well when
+the jinni changed. There is no other place to update: the client reads the jinni version out of the
+same file the jinni does.
 
 ## After it is in
 
