@@ -17,6 +17,11 @@ settings files, where Bespok3d had added itself: one in printer.cfg, one in prin
 newer mainboard, and one at the end of moonraker.conf. That empty line now goes too, so the files
 go back to how they were.
 
+Removing a plugin that adds its own code to Klipper or Moonraker left a small compiled copy of that
+code behind in the printer's own Klipper or Moonraker folders. It did nothing, since the code it
+came from was gone, but those folders should be left as they shipped. Removing the plugin now
+takes that copy away too.
+
 ## 0.2.0
 
 When the screen wakes up black and only a restart brings it back, the printer now notices and says
