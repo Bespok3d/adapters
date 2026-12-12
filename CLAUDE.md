@@ -70,15 +70,19 @@ come from the npm package `@bespok3d/tooling`, pinned in `package.json` (not ada
 2. **Scope it to a user story.** "As a [role], I want [capability] so that [value]." Implement only what
    the story needs: no speculative features, no defensive code for cases that cannot happen.
 3. **Write the change** to the rules above.
-4. **Run the right gate and make it green.** Each adapter self-gates: `cd` into the adapter you changed
-   and run `bash scripts/check.sh`. This repo's gate is NOT hermetic; it reaches workspace siblings, so a
-   bare clone of only this repo cannot go green until they are present:
-   - First: `npm ci` from the repo root (the shared detectors ship in the `@bespok3d/tooling` package).
-   - `snapmaker-u1`: the client needs its own node toolchain (`npm ci` inside `snapmaker-u1/`), which
-     installs the adapter SDK it is written against; the jinni
-     needs the `daemon` and `klipper-jinni` checked out (its mypy path). The gate runs a size ratchet on
-     both halves, eslint + tsc + vitest on the client, ruff + mypy + pytest on the jinni, plus the
-     shared detectors.
+4. **Run the right gate and make it green.** `bash scripts/check.sh` from the repo root runs every
+   adapter's client check and each adapter's own gate. Each adapter's own gate covers its jinni: `cd`
+   into the adapter you changed and run `bash scripts/check.sh`. This repo's gate is NOT hermetic; it reaches
+   workspace siblings, so a bare clone of only this repo cannot go green until they are present:
+   - First: `npm ci` from the repo root (the shared detectors and lint rules ship in the
+     `@bespok3d/tooling` package).
+   - Every adapter's client: `bash scripts/check-adapter-clients.sh` runs tsc, eslint with the app's
+     shared functional-core rules, vitest, and the app's manifest rules on every top-level adapter
+     folder with a `manifest.json`, staged or not. Each client needs its own node toolchain (`npm ci --prefix <adapter>`,
+     or pass `--install`), which installs the adapter SDK it is written against.
+   - `snapmaker-u1`: the jinni needs the `daemon` and `klipper-jinni` checked out (its mypy path). Its
+     own gate runs a size ratchet on both halves, ruff + mypy + pytest on the jinni, plus the shared
+     detectors.
    - `klipper-jinni`: it speaks the daemon's `protocol` and the together tests drive the daemon `core`
      over the socket, so it needs the `daemon` checked out as a workspace sibling. The gate runs ruff +
      mypy + pytest (isolation tests and together tests), a size ratchet, plus the shared detectors.

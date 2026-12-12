@@ -54,7 +54,8 @@ one without asking.
    question and stop; do not invent structure.
 2. **Scope it to a user story** and implement only what the story needs.
 3. **Write the change** to the rules above.
-4. **Run the gate green:** `bash scripts/check.sh`. It covers this repo only.
+4. **Run the gates green:** `bash scripts/check.sh` here covers the jinni; the client is checked by
+   `bash ../scripts/check-adapter-clients.sh`, the check every adapter shares.
 5. **Add a regression test** in the same change, at the layer that would catch the regression.
 6. **Keep the docs current** when behaviour changes.
 

@@ -2,10 +2,9 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The snapmaker-u1 adapter's own gate. The adapter is one repo with two halves: a TypeScript client
-# and a Python jinni. The Python half runs on the shared toolchain, so it no longer needs the
-# daemon's venv built. The TS half is written against @bespok3d/contract/adapter-sdk and runs on this
-# directory's own node toolchain (npm ci), which installs it, so no sibling repo is needed. Exits non-zero
-# on any failure.
+# and a Python jinni. This gate checks the jinni, on the shared Python toolchain. The client is checked
+# by the repo's scripts/check-adapter-clients.sh, which holds every adapter's client to the same bar,
+# and which the repo gate runs. Exits non-zero on any failure.
 set -uo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -27,7 +26,6 @@ cd "$REPO_ROOT" || exit 1
 WORKSPACE="$REPO_ROOT/../.."
 DAEMON_DIR="$WORKSPACE/daemon"
 KLIPPER_JINNI_DIR="$WORKSPACE/adapters/klipper-jinni"
-NODE_BIN="$REPO_ROOT/node_modules/.bin"
 
 echo ""
 echo "snapmaker-u1 adapter gate"
@@ -44,11 +42,6 @@ run_check "mypy (jinni)"   mypy_in_dir "$REPO_ROOT" \
     jinni/bespok3d_jinni.py jinni/device_health.py jinni/service_scripts.py jinni/wifi_watchdog.py jinni/wifi_heal_policy.py jinni/wifi_forget.py jinni/wifi_persistence.py jinni/screen_wifi.py jinni/screen_log.py
 unset MYPYPATH
 run_check "pytest (jinni)" pytest_in_dir "$REPO_ROOT" jinni/tests
-
-run_check "tsc (client)"       "$NODE_BIN/tsc" -p tsconfig.json
-run_check "tsc (client tests)" "$NODE_BIN/tsc" -p tsconfig.test.json
-run_check "eslint (client)"    "$NODE_BIN/eslint" client
-run_check "vitest (client)"    "$NODE_BIN/vitest" run
 
 workflow_pinning_check "$REPO_ROOT"
 em_dash_check "$REPO_ROOT"

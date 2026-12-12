@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # The adapters repo's own gate. The repo holds one adapter per directory and each adapter carries the
 # gate that knows how to check itself, so this script owns no rules of its own: it runs every
-# adapter's gate in turn and fails if any of them fails. It exists so a change that spans two
-# adapters is gated by something, which is what a per-adapter gate alone cannot do.
+# adapter's gate in turn, then the client check every adapter shares, and fails if any of them fails.
+# It exists so a change that spans two adapters is gated by something, which is what a per-adapter
+# gate alone cannot do.
 # Exits non-zero if any adapter's gate fails. Runs them all first, so one failure does not hide
 # another.
 set -uo pipefail
@@ -36,6 +37,14 @@ for adapter_gate in "$REPO_ROOT"/*/scripts/check.sh; do
   fi
 done
 
+# Every adapter's client is held to what the app needs before it runs it, by one script that finds
+# the adapters itself, so a new adapter is covered with no change to its own gate.
+echo ""
+echo "=== every adapter's client ==="
+if ! bash "$REPO_ROOT/scripts/check-adapter-clients.sh"; then
+  FAILED="$FAILED adapters/scripts/check-adapter-clients.sh"
+fi
+
 # The release workflow lives at the repo root, so no adapter's own gate covers it. A release is
 # published by a version tag and by nothing else, and the Run workflow button reaches the version
 # guard instead of skipping the job.
@@ -49,10 +58,10 @@ fi
 echo ""
 echo "=== this gate ==="
 if command -v shellcheck >/dev/null 2>&1; then
-  if shellcheck "$REPO_ROOT/scripts/check.sh"; then
-    echo "  shellcheck check.sh      ok"
+  if shellcheck "$REPO_ROOT/scripts/check.sh" "$REPO_ROOT/scripts/check-adapter-clients.sh"; then
+    echo "  shellcheck root scripts  ok"
   else
-    FAILED="$FAILED adapters/scripts/check.sh"
+    FAILED="$FAILED adapters/scripts"
   fi
 else
   echo "  shellcheck               not installed, skipped"
@@ -60,8 +69,8 @@ fi
 
 echo ""
 if [ -n "$FAILED" ]; then
-  echo "adapters gate RED, failing adapters:$FAILED"
+  echo "adapters gate RED, failing gates:$FAILED"
   exit 1
 fi
 
-echo "adapters gate GREEN, every adapter's own gate passed"
+echo "adapters gate GREEN, every adapter's own gate and the client check passed"

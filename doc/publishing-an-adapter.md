@@ -22,7 +22,7 @@ This page is what happens after the code works. Get there with
 | Both halves | `client/` and `jinni/`, complete |
 | The fake printer | `testkit/fixture.json` and `testkit/skeleton/`, passing the generic runner |
 | Tests | next to the code, in the same change |
-| A green gate | `bash <your-printer>/scripts/check.sh` |
+| A green gate | `bash scripts/check.sh` from the repo root |
 | The acceptance list | from the zero to hero page, ticked honestly |
 | What you ran on hardware | which steps, on what printer, on which firmware version |
 

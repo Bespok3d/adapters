@@ -16,7 +16,7 @@ adapters/
       version.json       the jinni version, written once
       manifest.json      the package identity this jinni ships under
     testkit/           a fake printer to test against, no hardware needed
-    scripts/check.sh   this adapter's gate
+    scripts/check.sh   this adapter's gate (the jinni)
   klipper-jinni/       shared Klipper runtime, not yours, you build on it
 ```
 
@@ -82,8 +82,12 @@ keep a second copy.
 
 ## `scripts/check.sh`
 
-- **What it is.** The gate. Type checks and lints both halves, runs both test suites, runs the shared
-  detectors, and holds a size ceiling on every file.
+- **What it is.** The jinni's gate. Type checks and lints the jinni, runs its tests, runs the shared
+  detectors, and holds a size ceiling on every file. The client is checked by the repo's
+  `scripts/check-adapter-clients.sh`, the same for every adapter, so your client brings its own
+  `package.json`, `tsconfig.json`, `tsconfig.test.json`, `eslint.config.mjs` and a
+  `client/metadata.ts` that exports `ADAPTER_MANIFEST_METADATA`. The repo's `scripts/check.sh` runs
+  both.
 - **Why it is there.** It is the same thing CI runs. If it is green on your machine your pull request
   is green, and there is no second, hidden standard to discover later.
 

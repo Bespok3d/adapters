@@ -28,11 +28,11 @@ against the code before you pick it up.
 
 ## Develop
 
-Each adapter gates on its own. Run the gate of the adapter you changed:
+Run the gate from the repo root. It checks every adapter's client (types, lint, tests, and the
+manifest rules the app applies) and runs each adapter's own gate:
 
 ```sh
-bash snapmaker-u1/scripts/check.sh     # the Snapmaker U1 adapter
-bash klipper-jinni/scripts/check.sh    # the shared Klipper jinni base
+bash scripts/check.sh
 ```
 
 The gate needs the shared gate helpers; run `npm ci` once from the repo root first. Run it before every push; CI runs the same gate.

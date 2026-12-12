@@ -53,8 +53,9 @@ snapmaker-u1/            the Snapmaker U1 adapter
   client/               app-side TypeScript: discovery, enrollment, deploy, device ops
   jinni/                on-device Python: U1 board facts, module loading, health, lmd display
   testkit/              a fake U1 to test against, no hardware needed
-  scripts/check.sh      this adapter's gate
+  scripts/check.sh      this adapter's gate (the jinni)
 klipper-jinni/          the shared Klipper jinni runtime device adapters extend
+scripts/                the repo gate, and the client check every adapter shares
 doc/                    how to write, test and publish an adapter
 package.json            pins the shared gate helpers and the contract package; `npm ci` installs them
 CLAUDE.md, AGENTS.md    the contract for anyone (or any AI tool) editing this repo
@@ -64,12 +65,21 @@ SECURITY.md             how to report a vulnerability
 
 ## Build and test
 
-Each half gates on its own. Run the gate of the part you changed:
+Run the whole gate from the repo root, or only the part you changed:
 
 ```sh
-bash snapmaker-u1/scripts/check.sh     # the Snapmaker U1 adapter (client + jinni)
+bash scripts/check.sh                  # everything below
+bash scripts/check-adapter-clients.sh  # every adapter's client
+bash snapmaker-u1/scripts/check.sh     # the Snapmaker U1 jinni
 bash klipper-jinni/scripts/check.sh    # the shared Klipper jinni base
 ```
+
+The client check runs on every top-level adapter folder with a `manifest.json`, so a new adapter is
+checked with no gate edit. For each one it runs tsc, eslint with the app's functional-core rules
+(shipped in `@bespok3d/tooling`), vitest, and the app's manifest rules (shipped in
+`@bespok3d/contract`) on the manifest the release build would make. An adapter's client carries its
+own toolchain in its `package.json`, a `tsconfig.json`, a `tsconfig.test.json`, an `eslint.config.mjs`,
+and a `client/metadata.ts` exporting `ADAPTER_MANIFEST_METADATA`.
 
 The gates use the shared toolchain, so no daemon virtualenv build is needed. They do expect the
 sibling repos checked out alongside this one in the same workspace, because both halves have a real
@@ -78,7 +88,7 @@ cross-repo dependency:
 - The Python jinni speaks the daemon's `protocol` package, so the gate needs the `daemon` repo checked
   out next to `adapters/`.
 - The TypeScript client is written against `@bespok3d/contract/adapter-sdk`, the app's adapter loader,
-  installed by `npm ci` inside `snapmaker-u1/`.
+  installed by `npm ci` inside the adapter folder (or `check-adapter-clients.sh --install`).
 
 The gate also needs the shared gate helpers installed. Run `npm ci` once from the repo root.
 

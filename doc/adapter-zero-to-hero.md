@@ -27,15 +27,14 @@ git clone <your fork> && cd adapters
 npm ci
 ```
 
-The gate is not hermetic. It reaches sibling checkouts in the same workspace directory, because both
-halves have a real cross repo dependency: the jinni speaks the daemon's protocol, and the client is
-written against the app's adapter loader.
+The gate is not hermetic. The jinni speaks the daemon's protocol, so its gate reaches the daemon
+checked out beside this repo. The client is written against the app's adapter loader, which comes from
+npm (`@bespok3d/contract`), so it needs no other checkout.
 
 ```text
 <workspace>/
   adapters/            this repo
   daemon/              needed by the jinni gate
-  Bespok3d-desktop/    needed by the client gate
 ```
 
 Copy `snapmaker-u1/` to `<your-printer>/` and delete what does not apply. That is a better starting
@@ -353,11 +352,13 @@ This is the loop you develop in. Get it green before you touch a printer.
 ## Then the gate
 
 ```sh
-bash <your-printer>/scripts/check.sh
+bash scripts/check.sh
 ```
 
-Both halves, both test suites, the shared detectors, the size ceilings. CI runs the same thing, so
-green here is green there.
+From the repo root. It finds your adapter by its `manifest.json`, with no gate edit, and checks your
+client the way the app will: tsc, eslint with the app's rules, vitest, and the app's manifest rules on
+the manifest the release build makes. Then it runs your adapter's own gate on the jinni. Both test
+suites, the shared detectors, the size ceilings. CI runs the same thing, so green here is green there.
 
 ## Then a real printer
 
@@ -409,7 +410,7 @@ ticked one is why review exists.
 **The evidence**
 
 - [ ] The testkit fixture and skeleton exist and the generic runner passes against them.
-- [ ] `scripts/check.sh` is green.
+- [ ] `bash scripts/check.sh` from the repo root is green.
 - [ ] Every behaviour has a test next to it.
 - [ ] The device trial in Part 4 was run, and the pull request says which steps were run on what.
 

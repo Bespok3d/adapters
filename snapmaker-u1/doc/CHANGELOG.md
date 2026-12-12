@@ -27,6 +27,10 @@ The bundler that builds the adapter package moved to a release the test tools su
 adapter's tools no longer disagree on which one to use. The built package is the same byte for byte.
 Nothing changes on the printer.
 
+The adapter's computer half is now checked in this repo the same way the app checks it: types, the
+app's code rules, its tests, and the rules the app applies to the adapter's description. A new
+adapter added to this repo gets the same checks with no extra setup. Nothing changes on the printer.
+
 ## 0.3.0
 
 A plugin can now add a small module to the printer's web interface. The printer says it can take

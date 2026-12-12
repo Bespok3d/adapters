@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import type { AdapterPrinter } from '@bespok3d/contract/adapter-sdk'
 
@@ -33,7 +35,15 @@ const PATHS_JSON = jsonBeside('../jinni/paths.json')
 
 const VERSION_JSON = jsonBeside('../jinni/version.json')
 
-const DAEMON_STARTUP_SCRIPT = readFileSync(new URL('../../../daemon/s10bespok3d-daemon', import.meta.url), 'utf-8')
+// CI fetches the daemon at a pinned commit and names where it landed in B3D_DAEMON_DIR; a developer
+// workspace has it beside this repo. The jinni tests find it the same way.
+function daemonFile(fileName: string): string {
+  const daemonDir = process.env.B3D_DAEMON_DIR || fileURLToPath(new URL('../../../daemon', import.meta.url))
+
+  return readFileSync(join(daemonDir, fileName), 'utf-8')
+}
+
+const DAEMON_STARTUP_SCRIPT = daemonFile('s10bespok3d-daemon')
 
 const SAMPLE_NGINX = ['server {', '    listen 80;', '    location / { }', '}'].join('\n')
 
