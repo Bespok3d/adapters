@@ -12,6 +12,11 @@ When a plugin puts a file in a folder that does not exist yet, the printer now g
 the same owner as the folder it sits in. Before, the new folders belonged to root only, so Moonraker
 could not see the plugin's files in them.
 
+Switching Bespok3d off, or removing it from the printer, left an empty line in the printer's own
+settings files, where Bespok3d had added itself: one in printer.cfg, one in printer_v2.cfg on the
+newer mainboard, and one at the end of moonraker.conf. That empty line now goes too, so the files
+go back to how they were.
+
 ## 0.2.0
 
 When the screen wakes up black and only a restart brings it back, the printer now notices and says
