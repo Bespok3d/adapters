@@ -15,6 +15,8 @@ This version also brings everything listed under 0.3.0, which was never released
 The check that a release tag carries the same version as the adapter is now tested in this repo,
 next to the script itself. Nothing changes on the printer.
 
+The adapter guides now point to the Bespok3d Discord, where Botspok3d answers questions.
+
 ## 0.3.0
 
 A plugin can now add a small module to the printer's web interface. The printer says it can take

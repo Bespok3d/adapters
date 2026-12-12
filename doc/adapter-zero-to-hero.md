@@ -422,3 +422,5 @@ ticked one is why review exists.
 - [ ] Every failure path leaves the printer able to print.
 
 Then go to [publishing-an-adapter.md](publishing-an-adapter.md).
+
+Stuck? Ask on the [Bespok3d Discord](https://discord.gg/ErHMzNCHrE). Botspok3d there knows all the docs and answers questions.

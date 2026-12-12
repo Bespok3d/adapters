@@ -24,3 +24,5 @@ An adapter is how Bespok3d learns to speak to one printer. These pages are how y
 - [../CLAUDE.md](../CLAUDE.md): the rules a change here must follow, and the file to point an AI
   assistant at.
 - [../SECURITY.md](../SECURITY.md): how to report a vulnerability.
+
+Stuck? Ask on the [Bespok3d Discord](https://discord.gg/ErHMzNCHrE). Botspok3d there knows all the docs and answers questions.
