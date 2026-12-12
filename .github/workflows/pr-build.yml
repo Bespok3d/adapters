@@ -23,9 +23,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '26'
 
       # bash runs with pipefail here, so a failed listing or install fails the step.
       - name: Client toolchains (the stage script bundles each client)

@@ -14,6 +14,9 @@ import { adapterDirs } from './adapter-dirs.mjs'
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const NODE_MODULES_SEGMENT = 'node_modules/'
+// npm 11.16 first read allowScripts. 11.17 and 11.18 made prune, dedupe, link and bundled
+// dependencies obey it too, so an older npm can still run a script the list never allowed.
+const NPM_FLOOR = '>=11.18.0'
 
 function installedFolders() {
   const folders = ['.', ...adapterDirs(REPO_ROOT)]
@@ -42,6 +45,10 @@ function describeInstallScripts(folder) {
     it('stops the install on a script nobody allowed or denied', () => {
       const npmSettings = readFileSync(join(REPO_ROOT, folder, '.npmrc'), 'utf8')
       assert.match(npmSettings, /^strict-allow-scripts=true$/m)
+    })
+
+    it('requires an npm that enforces the list', () => {
+      assert.equal(readJson(folder, 'package.json').engines?.npm, NPM_FLOOR)
     })
 
     it('decides each entry with a plain yes or no, which is all npm takes as a decision', () => {

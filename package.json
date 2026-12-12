@@ -1,8 +1,11 @@
 {
   "name": "adapters-gate",
   "private": true,
+  "engines": {
+    "npm": ">=11.18.0"
+  },
   "devDependencies": {
     "@bespok3d/contract": "0.1.5",
-    "@bespok3d/tooling": "0.1.6"
+    "@bespok3d/tooling": "0.1.7"
   }
 }
