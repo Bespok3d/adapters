@@ -2,6 +2,21 @@
 
 ## 0.3.0
 
+A plugin can now add a small module to the printer's web interface. The printer says it can take
+these modules, and each one has its own place on the printer.
+
+Nothing changes on the U1. The printer half now tells Bespok3d where the printer's start-up scripts
+go, so Bespok3d can also run plugins on printers that start their services another way.
+
+When a plugin puts a file in a folder that does not exist yet, the printer now gives each new folder
+the same owner as the folder it sits in. Before, the new folders belonged to root only, so Moonraker
+could not see the plugin's files in them.
+
+Switching Bespok3d off, or removing it from the printer, left an empty line in the printer's own
+settings files, where Bespok3d had added itself: one in printer.cfg, one in printer_v2.cfg on the
+newer mainboard, and one at the end of moonraker.conf. That empty line now goes too, so the files
+go back to how they were.
+
 Removing a plugin that adds its own code to Klipper or Moonraker left a small compiled copy of that
 code behind in the printer's own Klipper or Moonraker folders. It did nothing, since the code it
 came from was gone, but those folders should be left as they shipped. Removing the plugin now

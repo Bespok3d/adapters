@@ -35,8 +35,7 @@ bash snapmaker-u1/scripts/check.sh     # the Snapmaker U1 adapter
 bash klipper-jinni/scripts/check.sh    # the shared Klipper jinni base
 ```
 
-The gate needs the `lib_bespok3d` submodule; if you cloned without it, run
-`git submodule update --init` first. Run it before every push; CI runs the same gate.
+The gate needs the shared gate helpers; run `npm ci` once from the repo root first. Run it before every push; CI runs the same gate.
 
 ## Constraints
 

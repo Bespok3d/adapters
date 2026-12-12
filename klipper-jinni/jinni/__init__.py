@@ -8,8 +8,8 @@ that REALIZES the host-crossing operations and reports the target's facts.
 
 Both tiers are composed from per-concern facets (one room per concern); the klipper tier adds a
 klipper facet alongside each base facet that it overrides:
-- `Jinni` (`base.py`): a generic linux box, composed from `Layout` / `Realization` / `Facts` /
-  `Probing`, guaranteeing the core path variables by construction.
+- `Jinni` (`base.py`): a generic linux box, composed from `Layout` / `Realization` / `Services` /
+  `Facts` / `Probing`, guaranteeing the core path variables by construction.
 - `KlipperPrinterJinni` (`klipper.py`): composed from `KlipperRealization` (realization.py),
   `KlipperFacts` (facts.py), `KlipperProbing` (probing.py), and `KlipperHealth` (health.py) over the
   base `Jinni`; the klipper path contract lives with the layout facet (`layout.py`).

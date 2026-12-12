@@ -65,7 +65,7 @@ def test_paths_expose_site_packages_and_service_logs() -> None:
 
 def test_capability_flags_advertise_the_u1_supported_mechanisms() -> None:
     assert SnapmakerU1Jinni().capability_flags() == {
-        "overlay", "managed-service", "lmd-control", "kernel-modules"
+        "overlay", "managed-service", "lmd-control", "kernel-modules", "ui-modules"
     }
 
 
@@ -478,3 +478,25 @@ def test_switching_bespok3d_off_unwires_the_newer_mainboard_config(
 
     assert _PRINTER_CFG_WIRING.include_line not in config_paths["PRINTER_V2_CFG"].read_text()
     assert _PRINTER_CFG_WIRING.include_line not in config_paths["PRINTER_V2_CFG_ORIGIN"].read_text()
+
+
+def test_u1_boot_scripts_stay_where_the_firmware_runs_them() -> None:
+    """Pinned from Junior: the firmware's S99bespok3d runs `$BESPOK3D/etc/init.d/autostart/s??*`
+    sorted, so a kernel module (s05) loads before the daemon (s10) and a service (s65) after it."""
+    jinni = SnapmakerU1Jinni()
+    assert jinni.paths()["BESPOK3D"] == "/userdata/bespok3d"
+    assert jinni.service_status("remote-screen", "service") == {
+        "script": "s65remote-screen",
+        "source": "etc/init.d/s65remote-screen",
+        "destination": "$BESPOK3D/etc/init.d/autostart/s65remote-screen",
+    }
+    assert jinni.service_register("camera-hw", "kernel-module") == {
+        "from": "etc/init.d/s05camera-hw",
+        "to": "$BESPOK3D/etc/init.d/autostart/s05camera-hw",
+    }
+    assert jinni.service_control("remote-screen", "service", "restart") == (
+        "$BESPOK3D/etc/init.d/autostart/s65remote-screen restart"
+    )
+    assert jinni.service_deregister("remote-screen", "service")["stop"] == (
+        "$BESPOK3D/etc/init.d/autostart/s65remote-screen stop"
+    )

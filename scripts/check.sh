@@ -15,30 +15,20 @@ cd "$REPO_ROOT" || exit 1
 FAILED=""
 
 # The detectors that enforce a workspace-wide rule live in one place and are invoked by every repo's
-# gate. See lib_bespok3d/tooling/README.md. This is the only line that knows where they are.
-B3D_TOOLING="${B3D_TOOLING:-$REPO_ROOT/lib_bespok3d/tooling}"
+# gate. They ship as the npm package @bespok3d/tooling, pinned in package.json. This is the only line
+# that knows where they are.
+B3D_TOOLING="${B3D_TOOLING:-$(npx --no-install b3d-tooling-path 2> /dev/null)}"
 if [ ! -f "$B3D_TOOLING/release-trigger-detector.mjs" ]; then
-  echo "The shared gate helpers are missing or older than the checks this gate runs:" >&2
-  echo "the lib_bespok3d submodule is not checked out, or is pinned to an older commit." >&2
+  echo "The shared gate helpers are missing: @bespok3d/tooling is not installed." >&2
   echo "Run this once from the repo root, then try again:" >&2
-  echo "  git submodule sync --recursive && git submodule update --init --recursive" >&2
+  echo "  npm ci" >&2
   exit 1
 fi
-
-# A submodule is another repo living here for the build's convenience. It carries its own gate, it is
-# checked in its own repo, and its failures are not this repo's to report. lib_bespok3d is the one we
-# have today; the rule is written against .gitmodules so the next one needs no edit here.
-SUBMODULES="$(git config -f "$REPO_ROOT/.gitmodules" --get-regexp '^submodule\..*\.path$' 2>/dev/null | awk '{print $2}')"
 
 for adapter_gate in "$REPO_ROOT"/*/scripts/check.sh; do
   [ -f "$adapter_gate" ] || continue
   adapter_dir="$(cd "$(dirname "$adapter_gate")/.." && pwd)"
   adapter_name="$(basename "$adapter_dir")"
-  if echo "$SUBMODULES" | grep -qx "$adapter_name"; then
-    echo ""
-    echo "=== $adapter_name skipped, it is a submodule and gates in its own repo ==="
-    continue
-  fi
   echo ""
   echo "=== $adapter_name ==="
   if ! ( cd "$adapter_dir" && bash ./scripts/check.sh ); then
