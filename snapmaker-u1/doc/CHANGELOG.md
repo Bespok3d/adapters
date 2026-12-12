@@ -38,6 +38,9 @@ The repo's checks now run on their own, from any folder: they fetch the one daem
 adapter is checked against, instead of using whatever daemon copy sits next to the repo. A check
 also catches a test device path the adapter does not declare. Nothing changes on the printer.
 
+The release now builds whichever adapter its tag names, so a second adapter in this repo releases
+with no change to the release setup. Nothing changes on the printer.
+
 The release and the pull-request check now build the adapter's description the same way, from one
 script, and a test fails if the release stops using it. The tests for the daemon's startup script
 moved to the daemon, where that script lives. Nothing changes on the printer.

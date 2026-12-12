@@ -3,7 +3,9 @@
 name: build-and-release
 on:
   push:
-    tags: ['snapmaker-u1-v*']
+    # Every adapter releases by the same tag shape, <adapter-folder>-v<version>; the guard below picks
+    # the adapter from it.
+    tags: ['*-v*']
   workflow_dispatch:
     inputs:
       prospective-tag: { type: string, required: true }
@@ -28,10 +30,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Check selected adapter tag
+      # The guard picks the adapter from the tag and prints RELEASE_ADAPTER=<adapter-folder>: every
+      # later step builds that adapter and no other, and none of them names one.
+      - name: Check the release tag and pick the adapter it names
         env:
           RELEASE_TAG: ${{ inputs.prospective-tag || github.ref_name }}
-        run: sh scripts/tag_version_guard.sh "$RELEASE_TAG"
+        run: sh scripts/tag_version_guard.sh "$RELEASE_TAG" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -58,20 +62,20 @@ jobs:
         with:
           node-version: '24'
       - name: Client toolchain (staging bundles the client, in the jinni tests and the release)
-        run: npm ci --prefix snapmaker-u1
+        run: npm ci --prefix "$RELEASE_ADAPTER"
       - name: Jinni tests
         run: |
           . "$(npx --no-install b3d-tooling-path)/gate-lib.sh"
           b3d_python_tools
-          run_check "pytest (jinni)" pytest_in_dir "$(pwd)" snapmaker-u1/jinni/tests
+          run_check "pytest (jinni)" pytest_in_dir "$(pwd)" "$RELEASE_ADAPTER/jinni/tests"
           gate_summary
       - id: release
         uses: Bespok3d/b3-builder@d2a35fce284d0a1a5fbc931fb90730de2657b7b1 # v0.1.3
         with:
           managed-release: 'true'
-          manifest-path: snapmaker-u1/manifest.json
-          tag-prefix: snapmaker-u1
-          stage-command: sh scripts/stage-package.sh
+          manifest-path: ${{ env.RELEASE_ADAPTER }}/manifest.json
+          tag-prefix: ${{ env.RELEASE_ADAPTER }}
+          stage-command: sh scripts/stage-package.sh "$RELEASE_ADAPTER"
           release-tag: ${{ inputs.prospective-tag }}
           selected-ids: ${{ inputs.selected-ids }}
           expected-source-sha: ${{ inputs.expected-source-sha }}

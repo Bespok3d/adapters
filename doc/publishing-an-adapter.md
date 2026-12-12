@@ -91,8 +91,21 @@ floor. The list never swaps a copy in use on its own; an app update can bring a 
 
 ### Release wiring
 
-Today the release workflow, the tag check and the build step are written for `snapmaker-u1` only.
-A new adapter needs its own release wiring before its first tag, and the maintainer adds it.
+The release workflow, the tag check and the build step work for every adapter in the repo, and none
+of them names one. The tag picks the adapter. A new adapter needs no change to CI, only these three
+things, which the shared checks already ask of it:
+
+- The folder name and the `name` in `<your-printer>/manifest.json` are the same.
+- The client starts at `<your-printer>/client/<your-printer>.ts`.
+- The jinni tests sit in `<your-printer>/jinni/tests`.
+
+To release, the maintainer pushes the tag `<your-printer>-v<version>`, for example
+`snapmaker-u1-v1.2.0`. The check reads the adapter from the tag, before the `-v`, and refuses the tag
+when that folder has no manifest, when the manifest names another adapter, or when the version
+disagrees with the manifest. Run by hand from the Actions tab, the same workflow takes the tag as
+`prospective-tag` and the adapter as `selected-ids`.
+
+Every pull request packs every adapter the same way, so a broken package shows up before the tag.
 
 ### Discovery
 

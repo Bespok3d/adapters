@@ -62,8 +62,6 @@ check_adapter_client() {
   run_check "manifest"     node "$REPO_ROOT/scripts/adapter-manifest-check.mjs" "$adapter_dir"
 }
 
-run_check "repo script tests"    node --test "$REPO_ROOT"/scripts/*.test.mjs
-
 if ! adapters="$(node "$REPO_ROOT/scripts/adapter-dirs.mjs" "$REPO_ROOT")"; then
   echo "Cannot list the adapters." >&2
   exit 1
@@ -71,5 +69,10 @@ fi
 while IFS= read -r adapter; do
   check_adapter_client "$REPO_ROOT/$adapter"
 done <<< "$adapters"
+
+# After the adapters, because the release wiring tests stage a made-up adapter with the client
+# toolchain an adapter of this repo has installed.
+echo ""
+run_check "repo script tests"    node --test "$REPO_ROOT"/scripts/*.test.mjs
 
 gate_summary

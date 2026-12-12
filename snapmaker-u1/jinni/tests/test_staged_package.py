@@ -12,9 +12,10 @@ import json
 import subprocess
 from pathlib import Path
 
-ADAPTERS_ROOT = Path(__file__).resolve().parents[3]
+ADAPTER_DIR = Path(__file__).resolve().parents[2]
+ADAPTERS_ROOT = ADAPTER_DIR.parent
 STAGE_DIR = ADAPTERS_ROOT / "dist" / "package"
-SOURCE_MANIFEST = json.loads((ADAPTERS_ROOT / "snapmaker-u1" / "manifest.json").read_text())
+SOURCE_MANIFEST = json.loads((ADAPTER_DIR / "manifest.json").read_text())
 PACKAGE_DIR = STAGE_DIR / SOURCE_MANIFEST["name"]
 JUDGED_MANIFEST_SCRIPT = """
 import { pathToFileURL } from "node:url"
@@ -30,7 +31,7 @@ process.stdout.write(JSON.stringify(released.manifest))
 
 def _stage() -> None:
     subprocess.run(
-        ["sh", str(ADAPTERS_ROOT / "scripts" / "stage-package.sh")],
+        ["sh", str(ADAPTERS_ROOT / "scripts" / "stage-package.sh"), ADAPTER_DIR.name],
         cwd=ADAPTERS_ROOT,
         check=True,
         capture_output=True,
@@ -97,7 +98,7 @@ def _manifest_the_pull_request_check_judges() -> dict:
             "-e",
             JUDGED_MANIFEST_SCRIPT,
             str(ADAPTERS_ROOT / "scripts" / "released-manifest.mjs"),
-            str(ADAPTERS_ROOT / "snapmaker-u1"),
+            str(ADAPTER_DIR),
         ],
         check=True,
         capture_output=True,

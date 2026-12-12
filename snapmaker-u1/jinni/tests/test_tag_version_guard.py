@@ -24,8 +24,11 @@ def _guard(ref_name: str) -> subprocess.CompletedProcess:
     )
 
 
-def test_a_tag_carrying_the_manifest_version_may_release() -> None:
-    assert _guard(f"snapmaker-u1-v{DECLARED_VERSION}").returncode == 0
+def test_a_tag_carrying_the_manifest_version_releases_this_adapter() -> None:
+    guarded = _guard(f"snapmaker-u1-v{DECLARED_VERSION}")
+
+    assert guarded.returncode == 0
+    assert guarded.stdout == "RELEASE_ADAPTER=snapmaker-u1\n"
 
 
 def test_a_tag_claiming_another_version_is_refused() -> None:

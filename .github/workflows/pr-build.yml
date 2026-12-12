@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 name: pr-build
 
-# Every pull request proves the snapmaker-u1 adapter still packs: stage its client and both jinni
-# source trees into one package dir and hand that to b3-builder, exactly as release.yml does, same unit
-# and same source, so what a pull request proves is what a tag then releases. Nothing is published,
-# no release, no atom upload, no index registration.
+# Every pull request proves every adapter in the repo still packs: stage each adapter's client and both
+# jinni source trees into its own package dir and hand them to b3-builder, with the stage script and
+# the unit release.yml uses, so what a pull request proves is what a tag then releases. The adapters
+# come from scripts/adapter-dirs.mjs, so a new adapter is packed here with no change to this file.
+# Nothing is published, no release, no atom upload, no index registration.
 #
 # It holds NO secret, which is the whole point of the split. The signing key stays in release.yml,
 # which only a version tag can start, so PR code never runs with the key in reach. The consequence is
@@ -26,11 +27,14 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Client toolchain (the stage script bundles the client)
-        run: npm ci --prefix snapmaker-u1
+      # bash runs with pipefail here, so a failed listing or install fails the step.
+      - name: Client toolchains (the stage script bundles each client)
+        shell: bash
+        run: node scripts/adapter-dirs.mjs . | xargs -I '{}' npm ci --prefix '{}'
 
-      - name: Stage the adapter as a package source dir
-        run: sh scripts/stage-package.sh
+      - name: Stage every adapter as a package source dir
+        shell: bash
+        run: node scripts/adapter-dirs.mjs . | xargs sh scripts/stage-package.sh
 
       - uses: Bespok3d/b3-builder@d2a35fce284d0a1a5fbc931fb90730de2657b7b1 # v0.1.3
         with:
