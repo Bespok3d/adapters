@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (C) 2026 unlucio and the Bespok3d contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Offers each new builder (and every other pinned action) and each new release of the shared gate
-# tooling and contract as a pull request; merging it is the update.
+# tooling and contract as a pull request; merging it is the update. The npm entry watches the repo
+# gate and the snapmaker-u1 client, which each pin the contract.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,6 +10,8 @@ updates:
     schedule:
       interval: weekly
   - package-ecosystem: npm
-    directory: /
+    directories:
+      - /
+      - /snapmaker-u1
     schedule:
       interval: weekly
