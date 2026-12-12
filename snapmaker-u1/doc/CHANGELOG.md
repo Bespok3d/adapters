@@ -12,7 +12,8 @@ the printer's admin into a plain user.
 
 A plugin can now ask for its service to run as a less powerful user than root, for example the user
 Klipper runs as. The U1 tells the daemon which of these users it has, and starts the service as that
-user. Plugins that ask for nothing still run as root, as before.
+user, with that user's home folder as its home. Plugins that ask for nothing still run as root, as
+before.
 
 This version also brings everything listed under 0.3.0, which was never released on its own.
 

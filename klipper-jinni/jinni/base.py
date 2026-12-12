@@ -24,7 +24,7 @@ from .oom_probe import OomProbe
 from .probing import Probing
 from .realization import Realization
 from .reboot_needs import RebootNeeds
-from .runas import Runas
+from .runas import MANAGED_SERVICE_FLAG, Runas
 from .services import Services
 from .wiring import Wiring
 
@@ -66,9 +66,13 @@ class Jinni(
         return DeviceHealth(services={})
 
     def capability_flags(self) -> set[str]:
-        """Every jinni advertises the runas classes it maps, so a device jinni cannot map a class
-        and forget to tell the daemon, which would then refuse every service that declares it."""
-        return super().capability_flags() | self.runas_flags()
+        """A jinni that runs managed services advertises the runas classes it maps, so a device
+        jinni cannot map a class and forget to tell the daemon. One that runs none advertises no
+        class, since it would promise a user no service ever starts as."""
+        mechanisms = self.mechanism_flags()
+        if MANAGED_SERVICE_FLAG not in mechanisms:
+            return mechanisms
+        return mechanisms | self.runas_flags()
 
     def capabilities(self) -> dict:
         """The target facts the daemon relays. A custom jinni may extend this."""

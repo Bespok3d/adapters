@@ -81,7 +81,7 @@ no reason they can see.
 
 | Establish | Why it matters | Lands in |
 | --- | --- | --- |
-| Is the root filesystem writable | If yes, a whole class of work disappears | `capability_flags` |
+| Is the root filesystem writable | If yes, a whole class of work disappears | `mechanism_flags` |
 | If not: is there an overlay, and how is it unlocked | Without unlocking, everything you install vanishes at the next reboot while appearing to work now | an enroll step, plus the `overlay` flag |
 | Does unlocking need a reboot | If yes, enrollment has to reboot and wait for the printer to come back | an enroll step that waits with `sdk.printer.waitBack()` |
 | How to tell, at any later moment, that the write layer is still intact | This is what tells the app a firmware update has quietly broken the printer's setup | the `verify-enrolled` step |
@@ -192,7 +192,7 @@ Only if your printer will load kernel modules.
 | --- | --- | --- |
 | The kernel release string | Modules go in a versioned directory | `kernel_release` |
 | The kernel vermagic | A module built against the wrong one refuses to load, and the message does not say why | `kernel_vermagic` |
-| Whether module loading works at all on this kernel | If not, do not advertise `kernel-modules` | `capability_flags` |
+| Whether module loading works at all on this kernel | If not, do not advertise `kernel-modules` | `mechanism_flags` |
 
 ## Print safety
 
@@ -254,7 +254,7 @@ class YourPrinterJinni(KlipperPrinterJinni):
     def hardware(self): ...            # the tokens plugins match against
     def firmware_version(self): ...    # read the vendor's version file
     def version(self): ...             # read version.json
-    def capability_flags(self): ...    # only what you have tested
+    def mechanism_flags(self): ...     # only what you have tested
     def restart_command(self, service): ...
 
 def make_jinni():
@@ -265,7 +265,7 @@ Override in this order, and stop when the printer works:
 
 1. `device_paths`, `version`. Nothing runs without these.
 2. `hardware`, `firmware_version`, `board_class`. This is what the user sees and what plugins match.
-3. `capability_flags`. Start with none and add one at a time as you verify it on hardware.
+3. `mechanism_flags`. Start with none and add one at a time as you verify it on hardware.
 4. `restart_command`. One per service you support.
 5. Service and module script rendering, if your init system is not one the shared layer already
    handles.

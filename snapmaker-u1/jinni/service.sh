@@ -18,13 +18,35 @@ give_log_to_runas() {
     : >>"$LOG" && chown -h "$RUNAS" "$LOG"
 }
 
+# The home folder /etc/passwd gives RUNAS. Read with shell builtins only, so it needs no tool the
+# printer may lack.
+runas_home() {
+    # The test after || still reads a last line that has no newline at its end.
+    while IFS=: read -r account _password _uid _gid _gecos home _shell || [ -n "$account" ]; do
+        if [ "$account" = "$RUNAS" ]; then
+            echo "$home"
+            return 0
+        fi
+    done </etc/passwd
+    return 1
+}
+
+# start-stop-daemon -c changes the user but keeps root's environment, so a non-root service would
+# still look for its files in root's home. It gets the HOME, USER and LOGNAME of the user it runs as.
+take_runas_identity() {
+    [ -n "$RUNAS" ] || return 0
+    RUNAS_HOME=$(runas_home) || return 1
+    [ -n "$RUNAS_HOME" ] || return 1
+    export HOME="$RUNAS_HOME" USER="$RUNAS" LOGNAME="$RUNAS"
+}
+
 start() {
     if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
         echo "__NAME__: already running"
         return 0
     fi
     printf "Starting __NAME__: "
-    if ! give_log_to_runas; then
+    if ! give_log_to_runas || ! take_runas_identity; then
         echo "FAIL"
         return 1
     fi

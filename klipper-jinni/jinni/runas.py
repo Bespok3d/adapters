@@ -4,10 +4,12 @@
 
 A manifest's `install.service[].runas` names a CLASS (`klipper`, `web`, `nobody`, ...), never a
 user, because the user behind a class is a device fact. The jinni maps each class it supports to a
-real user and advertises one `runas:<class>` capability flag per mapped class; the daemon refuses a
-service whose class this jinni does not map. No `runas`, or `root`, runs as root and needs no flag.
-A generic box maps no class; a klipper printer maps `klipper` and `default` to the user that runs
-Klipper (`RUNTIME_USER`); a device jinni adds the classes its own users cover.
+real user; the daemon refuses a service whose class the printer does not advertise. No `runas`,
+or `root`, runs as root and needs no flag. A generic box maps no class; a klipper printer maps
+`klipper` and `default` to the user that runs Klipper (`RUNTIME_USER`); a device jinni adds the
+classes its own users cover. Only a jinni that runs managed services advertises one `runas:<class>`
+capability flag per mapped class, next to its `managed-service` flag: a printer that runs no service
+would only promise a user it never starts anything as.
 """
 from typing import Any
 
@@ -17,6 +19,7 @@ from .layout import Layout
 # runs next to whatever daemon the printer has, and an older daemon ships no such function; the
 # adapter's drift test holds the two equal.
 RUNAS_FLAG_PREFIX = "runas:"
+MANAGED_SERVICE_FLAG = "managed-service"
 ROOT_CLASS = "root"
 ROOT_USER = "root"
 

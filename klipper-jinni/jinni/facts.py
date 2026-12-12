@@ -51,7 +51,9 @@ class Facts:
     def preferred_registries(self) -> list[str]:
         return []
 
-    def capability_flags(self) -> set[str]:
+    def mechanism_flags(self) -> set[str]:
+        """The mechanisms this device has tested (`overlay`, `managed-service`, ...). The base
+        Jinni adds the runas flags to them in `capability_flags`."""
         return set()
 
 

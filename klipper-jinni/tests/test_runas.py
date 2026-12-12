@@ -23,6 +23,11 @@ class _SystemdPrinterJinni(SystemdServices, _PrinterJinni):
     pass
 
 
+class _ServicePrinterJinni(_PrinterJinni):
+    def mechanism_flags(self) -> set[str]:
+        return {"managed-service"}
+
+
 def _service(runas: object = None) -> dict[str, object]:
     service: dict[str, object] = {"name": "helper", "command": "/bin/helper"}
     return service if runas is None else {**service, "runas": runas}
@@ -38,8 +43,20 @@ def test_a_klipper_printer_runs_klipper_and_default_as_the_user_that_runs_klippe
     assert _PrinterJinni().runas_flags() == {"runas:klipper", "runas:default"}
 
 
-def test_a_klipper_printer_tells_the_daemon_the_classes_it_maps() -> None:
-    assert {"runas:klipper", "runas:default"} <= _PrinterJinni().capability_flags()
+def test_a_klipper_printer_that_runs_no_service_advertises_no_runas_class() -> None:
+    """The generic klipper printer cannot run a managed service, so a runas flag would promise the
+    daemon a user no service ever starts as."""
+    flags = _PrinterJinni().capability_flags()
+    assert "managed-service" not in flags
+    assert not {flag for flag in flags if flag.startswith(RUNAS_FLAG_PREFIX)}
+
+
+def test_a_printer_that_runs_services_advertises_its_runas_classes_without_asking() -> None:
+    """The base jinni adds them, so a device jinni cannot map a class and forget to tell the
+    daemon, which would then refuse every service that declares it."""
+    assert _ServicePrinterJinni().capability_flags() == {
+        "managed-service", "runas:klipper", "runas:default",
+    }
 
 
 def test_the_flag_is_the_one_the_daemon_looks_for() -> None:

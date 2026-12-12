@@ -107,9 +107,9 @@ class SnapmakerU1Jinni(KlipperPrinterJinni):
         data: dict[str, str] = json.loads(_VERSION_FILE.read_text())
         return data["jinni_version"]
 
-    def capability_flags(self) -> set[str]:
+    def mechanism_flags(self) -> set[str]:
         mechanisms = {"overlay", "managed-service", "lmd-control", "kernel-modules", "ui-modules"}
-        return mechanisms | super().capability_flags()
+        return mechanisms | super().mechanism_flags()
 
     def runas_users(self) -> dict[str, str]:
         return {**super().runas_users(), **U1_FIXED_USERS}
