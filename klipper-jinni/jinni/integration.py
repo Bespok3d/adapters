@@ -11,6 +11,7 @@ daemon. Inherits Layout for the resolved paths.
 """
 from pathlib import Path
 
+from .config_dir import prune_links_and_empty_dirs, remove_config_dir, remove_placeholder
 from .include_lines import (
     WIRED_CONFIGS,
     WiredConfig,
@@ -29,20 +30,6 @@ def _dead_links_in(directory: Path) -> list[Path]:
         return []
     return [entry for entry in sorted(directory.iterdir())
             if entry.is_symlink() and not entry.exists()]
-
-
-def _prune_links_and_empty_dirs(root: Path) -> None:
-    """Take back our symlinks and any directories left empty, keeping real files (a user may have
-    dropped their own .cfg in the include dir). Never rmtree: only our links and empty dirs go."""
-    if not root.is_dir():
-        return
-    for child in sorted(root.iterdir()):
-        if child.is_symlink():
-            child.unlink()
-        elif child.is_dir():
-            _prune_links_and_empty_dirs(child)
-    if not any(root.iterdir()):
-        root.rmdir()
 
 
 class Integration:
@@ -64,8 +51,12 @@ class Integration:
         holds every plugin actually loads them again. No-op on a generic box."""
 
     def prune_bespok3d_config_dir(self) -> None:
-        """Take back the bespok3d include dir (our symlinks and any now-empty dirs), keeping any
-        user files. No-op on a generic box."""
+        """Take back the bespok3d include dir (our symlinks, the empty placeholders enrollment put
+        there and any now-empty dirs), keeping any user files. No-op on a generic box."""
+
+    def remove_bespok3d_config_dir(self) -> None:
+        """Remove the bespok3d config dir whole, plugin data and user files included, when the user
+        asked for settings and data to go with Bespok3d. No-op on a generic box."""
 
     def bespok3d_include_status(self) -> dict[str, bool]:
         """Which of the printer's own configs currently carry our include line, keyed by the
@@ -113,9 +104,23 @@ class KlipperIntegration(Layout, Integration):
         }
 
     def prune_bespok3d_config_dir(self) -> None:
+        config_dir = self._bespok3d_config_dir()
+        if config_dir is None:
+            return
+        for key in _INCLUDE_DIR_KEYS:
+            remove_placeholder(Path(self.paths()[key]))
+        prune_links_and_empty_dirs(config_dir)
+
+    def remove_bespok3d_config_dir(self) -> None:
+        config_dir = self._bespok3d_config_dir()
+        if config_dir is not None:
+            remove_config_dir(config_dir)
+
+    def _bespok3d_config_dir(self) -> Path | None:
+        """The dir that holds our include dirs, only when it is really ours by name: a layout that
+        put them anywhere else gets nothing pruned or removed."""
         config_dir = Path(self.paths()["BESPOK3D_KLIPPER"]).parent
-        if config_dir.name == _CONFIG_DIR_NAME:
-            _prune_links_and_empty_dirs(config_dir)
+        return config_dir if config_dir.name == _CONFIG_DIR_NAME else None
 
 
 def _prune_dir(directory: Path) -> list[str]:
