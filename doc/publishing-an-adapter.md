@@ -125,9 +125,18 @@ Each entry in the list is one rule. A rule names one or more of these fields, ea
 | `host` | its network name |
 | `service` | the kind of service it offers, such as `_moonraker._tcp` |
 
-A field matches when what the printer announces contains the word, ignoring upper and lower case. The
-word is plain text, never a pattern. A rule matches when all its fields match, and the adapter is
-offered when any of its rules matches:
+A field matches when what the printer announces holds the word as a whole word, ignoring upper and
+lower case. A word ends at a space or a sign, or where Latin letters meet another script, on both
+sides of the word: `ender` matches `Ender-3` and `创想Ender-3`, never `extender`. Two scripts other
+than Latin side by side, such as Katakana and Chinese, do not end a word. Letters and numbers that
+look like signs, such as `ʼ`, `µ`, `²` or `Ⅲ`, count as letters and digits. A digit stays with the
+letters of its own word, so `a1` matches `拓竹A1打印机`, and a digit or a look-alike between Latin and
+another script goes with the Latin letters. Letters and digits in a row are one word, so `Ender3` needs the rule
+`ender3`, and names run together, such as `vorontrident`, do not hold `voron`: write the rule for
+the whole name. The same goes for a word in a script written without spaces: `创想` does not match
+`创想三维`. Invisible characters, such as a soft hyphen, are ignored, and any kind of space, the
+zero-width space of Thai included, counts as a space. The word is plain text, never a pattern. A
+rule matches when all its fields match, and the adapter is offered when any of its rules matches:
 
 ```ts
 discovery: [{ vendor: 'snapmaker' }, { model: 'snapmaker' }],
@@ -138,9 +147,11 @@ model or host word counts twice as much as a service word. On a tie, the adapter
 So a rule that only names a service is fine for a generic adapter, and a printer's own adapter still
 beats it.
 
-A rule with no field, a field not in the table, or an empty word makes the list unreadable, and the
-app refuses the whole adapter. A list you leave out means no printer is ever matched to your
-adapter. Users can still choose it by hand in the app's adapter picker.
+A `discovery` that is not a list, a rule that is not an object, a rule with no field, a field not in
+the table, a word that is not text, a word with no letter or digit, or a word that opens on a
+combining mark makes the list unreadable, and the app refuses the whole adapter. A list you leave
+out means no printer is ever matched to your adapter. Users can still choose it by hand in the app's
+adapter picker.
 
 ## Versions
 
