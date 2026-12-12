@@ -23,6 +23,9 @@ Nothing changes on the printer.
 The adapter is now built by the builder release that knows adapter packages. Nothing changes on the
 printer.
 
+The adapter is now built by a builder release that installs faster in the release pipeline, because it
+no longer pulls in the builder's own test tools. Nothing changes on the printer.
+
 The bundler that builds the adapter package moved to a release the test tools support, so the
 adapter's tools no longer disagree on which one to use. The built package is the same byte for byte.
 Nothing changes on the printer.
