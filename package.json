@@ -3,6 +3,6 @@
   "private": true,
   "devDependencies": {
     "@bespok3d/contract": "0.1.1",
-    "@bespok3d/tooling": "0.1.1"
+    "@bespok3d/tooling": "0.1.3"
   }
 }
