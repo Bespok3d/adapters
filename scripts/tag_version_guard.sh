@@ -40,7 +40,7 @@ adapter="${ref_name%-v[0-9]*}"
 claimed_version="${ref_name#"$adapter"-v}"
 
 case "$adapter" in
-    ''|.*|*[!A-Za-z0-9._-]*) refuse "tag '$ref_name' names '$adapter', which is not an adapter folder name" ;;
+    ''|[!A-Za-z0-9]*|*[!A-Za-z0-9._-]*) refuse "tag '$ref_name' names '$adapter', which is not an adapter folder name" ;;
 esac
 
 manifest="$adapter/manifest.json"

@@ -92,18 +92,21 @@ floor. The list never swaps a copy in use on its own; an app update can bring a 
 ### Release wiring
 
 The release workflow, the tag check and the build step work for every adapter in the repo, and none
-of them names one. The tag picks the adapter. A new adapter needs no change to CI, only these three
-things, which the shared checks already ask of it:
+of them names one. The tag picks the adapter. A new adapter needs no change to CI. On top of the
+layout from the zero to hero page, it needs these three things, which every pull request checks when
+it packs each adapter:
 
 - The folder name and the `name` in `<your-printer>/manifest.json` are the same.
 - The client starts at `<your-printer>/client/<your-printer>.ts`.
 - The jinni tests sit in `<your-printer>/jinni/tests`.
 
-To release, the maintainer pushes the tag `<your-printer>-v<version>`, for example
-`snapmaker-u1-v1.2.0`. The check reads the adapter from the tag, before the `-v`, and refuses the tag
-when that folder has no manifest, when the manifest names another adapter, or when the version
-disagrees with the manifest. Run by hand from the Actions tab, the same workflow takes the tag as
-`prospective-tag` and the adapter as `selected-ids`.
+To release, the maintainer pushes the tag `<your-printer>-v<version>`, with the version copied exactly
+from the manifest, `-pre` included, for example `my-printer-v0.1.0-pre`. The check reads the adapter
+from the tag, everything before the last `-v` and a digit, so a folder named `my-printer-v2` still works.
+It refuses the tag when that folder has no manifest, when the manifest names another adapter, or when
+the version disagrees with the manifest. Run by hand from the Actions tab, the same workflow takes the
+tag as `prospective-tag`, the adapter as `selected-ids`, which must be the adapter the tag names, and
+the commit to build as `expected-source-sha`.
 
 Every pull request packs every adapter the same way, so a broken package shows up before the tag.
 

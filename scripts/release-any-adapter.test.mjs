@@ -15,10 +15,12 @@ import { adapterDirs } from './adapter-dirs.mjs'
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const RELEASE_SCRIPTS = ['tag_version_guard.sh', 'stage-package.sh', 'write-released-manifest.mjs', 'released-manifest.mjs']
-const WORKFLOWS = ['release.yml', 'pr-build.yml']
+const WORKFLOWS = ['release.yml', 'pr-build.yml', 'pr-gate.yml']
 const DEMO_ADAPTER = 'demo-v2-printer'
 const DEMO_VERSION = '0.1.0-pre'
 const MISNAMED_ADAPTER = 'misnamed-printer'
+const NO_JINNI_ADAPTER = 'no-jinni-printer'
+const UNDERSCORE_ADAPTER = '_underscore-printer'
 const fixtureRoot = mkdtempSync(join(tmpdir(), 'release-any-adapter-'))
 const demoDir = join(fixtureRoot, DEMO_ADAPTER)
 
@@ -49,6 +51,8 @@ function buildFixtureRepo() {
   writeFixtureFile('klipper-jinni/jinni/__init__.py', '')
   writeManifest(DEMO_ADAPTER, DEMO_ADAPTER)
   writeManifest(MISNAMED_ADAPTER, 'another-name')
+  writeManifest(NO_JINNI_ADAPTER, NO_JINNI_ADAPTER)
+  writeManifest(UNDERSCORE_ADAPTER, UNDERSCORE_ADAPTER)
   writeFixtureFile(`${DEMO_ADAPTER}/tsconfig.json`, '{ "compilerOptions": { "target": "ES2022" } }')
   writeFixtureFile(`${DEMO_ADAPTER}/client/${DEMO_ADAPTER}.ts`, "export const DEMO_CLIENT = 'demo'\n")
   writeFixtureFile(`${DEMO_ADAPTER}/client/metadata.ts`, "export const ADAPTER_MANIFEST_METADATA = { client: 'files/client.js' }\n")
@@ -94,6 +98,10 @@ describe('the release tag guard', () => {
     assert.notEqual(runFixtureScript('tag_version_guard.sh', [`../${DEMO_ADAPTER}-v${DEMO_VERSION}`]).status, 0)
   })
 
+  it('refuses a tag whose adapter name does not start with a letter or digit', () => {
+    assert.notEqual(runFixtureScript('tag_version_guard.sh', [`${UNDERSCORE_ADAPTER}-v${DEMO_VERSION}`]).status, 0)
+  })
+
   it('refuses a branch', () => {
     assert.notEqual(runFixtureScript('tag_version_guard.sh', ['dev']).status, 0)
   })
@@ -114,6 +122,20 @@ describe('the stage script', () => {
     assert.ok(existsSync(stagedPath('files/jinni/jinni/__init__.py')))
     assert.ok(existsSync(stagedPath('doc/CHANGELOG.md')))
     assert.ok(!existsSync(stagedPath('files/jinni/tests')), 'tests must never reach a printer')
+  })
+
+  it('refuses an adapter whose manifest name is not its folder name', () => {
+    const staged = runFixtureScript('stage-package.sh', [MISNAMED_ADAPTER])
+
+    assert.notEqual(staged.status, 0)
+    assert.match(staged.stderr, /names another adapter/)
+  })
+
+  it('refuses an adapter with no printer half', () => {
+    const staged = runFixtureScript('stage-package.sh', [NO_JINNI_ADAPTER])
+
+    assert.notEqual(staged.status, 0)
+    assert.match(staged.stderr, /no printer half/)
   })
 
   it('refuses to stage when no adapter is named', () => {

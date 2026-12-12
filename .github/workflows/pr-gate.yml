@@ -2,18 +2,18 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 name: pr-gate
 
-# Every pull request runs the shared em-dash and workflow-pinning guards, plus shellcheck, across both
-# adapters in this repo (snapmaker-u1, klipper-jinni). Those guards ship in the public npm package
-# @bespok3d/tooling, pinned in package.json, so `npm ci` installs them with no secret. The checkout keeps
-# persist-credentials off, so GITHUB_TOKEN is not left in git config.
+# Every pull request runs the shared em-dash and workflow-pinning guards, plus shellcheck, across every
+# adapter in this repo. Those guards ship in the public npm package @bespok3d/tooling, pinned in
+# package.json, so `npm ci` installs them with no secret. The checkout keeps persist-credentials off, so
+# GITHUB_TOKEN is not left in git config.
 #
 # This gate runs the shared tooling, every adapter's client check (scripts/check-adapter-clients.sh:
 # type-check, lint, tests and the app's manifest rules, on any adapter directory a pull request adds),
-# plus the snapmaker-u1 jinni's own pytest suite, not each adapter's full scripts/check.sh. The
-# klipper-jinni gate and the snapmaker-u1 ruff, mypy and size checks run only in those scripts, not in
-# this job yet. Both here and locally, scripts/daemon-checkout.sh fetches the pinned daemon they need.
-# The jinni suite stages the adapter package, which bundles the client, so it runs after the client
-# check has installed each adapter's node toolchain.
+# plus each adapter's jinni pytest suite, not each adapter's full scripts/check.sh. The shared jinni's
+# gate and each adapter's ruff, mypy and size checks run only in those scripts, not in this job yet.
+# Both here and locally, scripts/daemon-checkout.sh fetches the pinned daemon they need. The jinni
+# suite stages the adapter package, which bundles the client, so it runs after the client check has
+# installed each adapter's node toolchain.
 #
 # This is a check-only run: it never builds, packs, signs or publishes, so no signing key is in scope.
 # It holds no secret at all, which is what lets a pull request from a fork pass it. The PR-time pack proof
@@ -65,10 +65,14 @@ jobs:
         run: scripts/check-adapter-clients.sh --install
 
       # Runs even when the client check failed, so one failure does not hide another.
-      - name: Jinni tests (snapmaker-u1)
+      # The adapters come from scripts/adapter-dirs.mjs, so a new adapter's jinni is tested here too.
+      - name: Jinni tests (every adapter)
         if: ${{ !cancelled() }}
         run: |
           . "$(npx --no-install b3d-tooling-path)/gate-lib.sh"
           b3d_python_tools
-          run_check "pytest (jinni)" pytest_in_dir "$(pwd)" snapmaker-u1/jinni/tests
+          adapters="$(node scripts/adapter-dirs.mjs .)"
+          for adapter in $adapters; do
+            run_check "pytest ($adapter jinni)" pytest_in_dir "$(pwd)" "$adapter/jinni/tests"
+          done
           gate_summary

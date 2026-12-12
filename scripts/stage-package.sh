@@ -71,11 +71,14 @@ stage_adapter() {
     client_entry="$adapter_dir/client/$adapter.ts"
 
     [ -f "$manifest" ] || fail "$adapter/manifest.json not found: '$adapter' is not an adapter folder."
+    [ "$(jq -r '.name' "$manifest")" = "$adapter" ] ||
+        fail "$adapter/manifest.json names another adapter: the folder and the manifest name must be the same."
+    [ -d "$adapter_dir/jinni" ] || fail "$adapter/jinni not found: a package without it has no printer half."
+    [ -d "$adapter_dir/doc" ] || fail "$adapter/doc not found: the release needs the changelog in it."
     [ -f "$client_entry" ] || fail "$adapter/client/$adapter.ts not found: the client entry is named after its folder."
     [ -x "$esbuild" ] || fail "esbuild not found: run 'npm ci --prefix $adapter'."
 
-    package_name="$(jq -r '.name' "$manifest")"
-    stage_dir="$STAGE_ROOT/$package_name"
+    stage_dir="$STAGE_ROOT/$adapter"
     jinni_root="$stage_dir/files/jinni"
 
     mkdir -p "$jinni_root/jinni" "$stage_dir/doc"
