@@ -125,33 +125,52 @@ Each entry in the list is one rule. A rule names one or more of these fields, ea
 | `host` | its network name |
 | `service` | the kind of service it offers, such as `_moonraker._tcp` |
 
-A field matches when what the printer announces holds the word as a whole word, ignoring upper and
-lower case. A word ends at a space or a sign, or where Latin letters meet another script, on both
-sides of the word: `ender` matches `Ender-3` and `创想Ender-3`, never `extender`. Two scripts other
-than Latin side by side, such as Katakana and Chinese, do not end a word. Letters and numbers that
-look like signs, such as `ʼ`, `µ`, `²` or `Ⅲ`, count as letters and digits. A digit stays with the
-letters of its own word, so `a1` matches `拓竹A1打印机`, and a digit or a look-alike between Latin and
-another script goes with the Latin letters. Letters and digits in a row are one word, so `Ender3` needs the rule
-`ender3`, and names run together, such as `vorontrident`, do not hold `voron`: write the rule for
-the whole name. The same goes for a word in a script written without spaces: `创想` does not match
-`创想三维`. Invisible characters, such as a soft hyphen, are ignored, and any kind of space, the
-zero-width space of Thai included, counts as a space. The word is plain text, never a pattern. A
-rule matches when all its fields match, and the adapter is offered when any of its rules matches:
+A field matches when what the printer announces holds the word as a whole word. A word ends at a
+space, a sign, a symbol shown as a word (`Ender™ 3` matches `ender`) or a spacing accent (`´`), or
+where one common script meets another: `ender` matches `Ender-3` and `创想Ender-3`, never `extender`. A
+sign inside your word must be the same sign the printer announces, so `ender-3` does not match `Ender
+3`; only spaces stand in for each other. Chinese characters, Hiragana, Katakana and Hangul count as
+one script, since Japanese and Korean mix them in one word, and the rarer scripts count as one script
+among themselves. A digit, or a sign that reads as a letter or digit such as `ʼ`, `²` or `Ⅲ`, joins
+the word it touches: a Latin one first, otherwise the script before it, or the one after it when
+nothing comes before. So `a1` matches `拓竹A1打印机`, and `创想` does not match `²创想`. Letters and digits in
+a row are one word, so `Ender3` needs the rule `ender3`, and names run together, such as
+`vorontrident`, do not hold `voron`: write the rule for the whole name. The same goes for a word in a
+script written without spaces: `创想` does not match `创想三维`. In a model or a host name, a revision (an
+`r` and a number right after a word that ends in a digit) stays with that word, so `voron 2.4` matches
+`Voron 2.4r2`. Any other ending makes another word: `ender 3` does not match `Ender 3V2`.
+
+Text is compared as it reads on screen. Case is folded fully (`straße` matches `STRASSE`, `izmir`
+matches `İZMİR`, a final `ς` matches `σ`), full-width letters and ligatures read as plain letters, and
+an accent matches whether it was typed as one letter or as a letter and a mark. Two signs read
+differently on purpose: a Roman numeral such as `Ⅲ` matches only the same numeral, never the letters
+`iii`, and the micro sign `µ` reads as the Greek letter `μ`, so it ends a Latin word. Invisible
+characters, such as a soft hyphen, are ignored, and any kind of space, the zero-width space of Thai
+included, counts as a space. The `.local` ending of a host or a service is not part of it, so a host
+rule `u1.local` asks for the word `u1`, and a host rule `local` does not claim every printer. The word
+is plain text, never a pattern. A rule matches when all its fields match, and the adapter is offered
+when any of its rules matches:
 
 ```ts
 discovery: [{ vendor: 'snapmaker' }, { model: 'snapmaker' }],
 ```
 
-When several adapters match, the app offers the one whose rule says more about the printer: a vendor,
-model or host word counts twice as much as a service word. On a tie, the adapter listed first wins.
-So a rule that only names a service is fine for a generic adapter, and a printer's own adapter still
-beats it.
+When several adapters match, the app offers the one whose rule says more about the printer. The fields
+a rule names decide first: a vendor, model or host word counts more than a service word, and more
+fields count more than fewer. Between rules naming the same fields, the one whose words hold the
+other's wins, so `voron 2.4r2` beats `voron 2.4`, which beats `voron`. On a tie, the adapter listed
+first wins. So a rule that only names a service is fine for a generic adapter, and a printer's own
+adapter still beats it.
 
 A `discovery` that is not a list, a rule that is not an object, a rule with no field, a field not in
-the table, a word that is not text, a word with no letter or digit, or a word that opens on a
-combining mark makes the list unreadable, and the app refuses the whole adapter. A list you leave
-out means no printer is ever matched to your adapter. Users can still choose it by hand in the app's
-adapter picker.
+the table, a word that is not text, a word with no letter or digit, a word that opens on a combining
+mark, a host word that is only `.local`, or a service word naming only `_tcp`, `_udp` or `local` makes
+the list unreadable, and the app refuses the whole adapter. So do more than 64 rules, or a word longer
+than 64 characters once its case is folded and its ligatures spelled out (`ß` counts as two), since
+each would slow down every scan. A vendor, model, host or service longer than 255 characters, the most
+a network name can be, matches no rule; an emoji or a rare character can count as two. A list you
+leave out means no printer is ever matched to your adapter. Users can still choose it by hand in the
+app's adapter picker.
 
 ## Versions
 
