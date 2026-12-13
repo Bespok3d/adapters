@@ -10,8 +10,9 @@ LOG=__LOG__
 RUNAS=__RUNAS__
 
 # start-stop-daemon writes the pidfile as root, then drops to RUNAS before the shell opens the log
-# for appending, so a non-root service needs the log made and handed to it first. The log folder is
-# writable by the Klipper user, so a link planted there is removed and never followed as root.
+# for appending, so a non-root service needs the log made and handed to it first. On a printer whose
+# tree the boot has not yet handed back to root, the log folder is still writable by the Klipper
+# user, so a link planted there is removed and never followed as root.
 give_log_to_runas() {
     [ -n "$RUNAS" ] || return 0
     [ ! -L "$LOG" ] || rm -f "$LOG"
@@ -40,7 +41,15 @@ take_runas_identity() {
     export HOME="$RUNAS_HOME" USER="$RUNAS" LOGNAME="$RUNAS"
 }
 
+# The run folder is root's, but a printer whose tree the boot has not yet handed back to root may
+# hold a link the Klipper user planted as the pidfile. Read through it, a live pid there would keep
+# the service from starting, and a stop would kill that process as root; so it goes first.
+drop_linked_pidfile() {
+    [ ! -L "$PIDFILE" ] || rm -f "$PIDFILE"
+}
+
 start() {
+    drop_linked_pidfile
     if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
         echo "__NAME__: already running"
         return 0
@@ -50,12 +59,16 @@ start() {
         echo "FAIL"
         return 1
     fi
+    # The service is not running, so whatever sits at the pidfile is stale and goes before root
+    # writes it.
+    rm -f "$PIDFILE"
     # Unquoted on purpose: an empty RUNAS adds no word, a set one adds the two words -c and the user.
     start-stop-daemon -S -b -m -p "$PIDFILE" ${RUNAS:+-c "$RUNAS"} -x /bin/sh -- -c "exec __EXEC__ >>$LOG 2>&1"
     echo "OK"
 }
 
 stop() {
+    drop_linked_pidfile
     printf "Stopping __NAME__: "
     start-stop-daemon -K -q -p "$PIDFILE" 2>/dev/null || true
     rm -f "$PIDFILE"
@@ -63,6 +76,7 @@ stop() {
 }
 
 status() {
+    drop_linked_pidfile
     if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
         echo "__NAME__: running (pid $(cat "$PIDFILE"))"
     else

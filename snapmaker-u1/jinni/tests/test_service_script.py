@@ -12,6 +12,9 @@ from bespok3d_jinni import SnapmakerU1Jinni
 
 _STAND_IN = (
     '#!/bin/sh\nfor word in "$@"; do echo "$word"; done > "{record}"\n'
+    'for word in "$@"; do case "$word" in\n'
+    '  *.pid) [ ! -L "$word" ] || echo "$word" >> "{record}.linked";;\n'
+    'esac; done\n'
     'printf "%s\\n" "HOME=$HOME" "USER=$USER" "LOGNAME=$LOGNAME" > "{record}.environment"\n'
 )
 # The printer's /etc/passwd, cut to the users these tests run services as.
@@ -25,8 +28,8 @@ _SHELLS = [shell for shell in ("/bin/sh", "/bin/dash") if shutil.which(shell)]
 
 
 def _start(tmp_path: Path, service: dict[str, object], shell: str = "/bin/sh",
-           passwd_lines: str = _PASSWD) -> tuple[list[str], list[str]]:
-    """Run the rendered script's `start`; the words start-stop-daemon and chown were given."""
+           passwd_lines: str = _PASSWD, action: str = "start") -> tuple[list[str], list[str]]:
+    """Run the rendered script's `action`; the words start-stop-daemon and chown were given."""
     stand_ins = tmp_path / "bin"
     stand_ins.mkdir()
     for tool in ("start-stop-daemon", "chown"):
@@ -41,7 +44,7 @@ def _start(tmp_path: Path, service: dict[str, object], shell: str = "/bin/sh",
     script.write_text(rendered.replace("/etc/passwd", str(passwd)))
     environment = {**os.environ, "PATH": f"{stand_ins}:{os.environ['PATH']}",
                    "HOME": "/root", "USER": "root", "LOGNAME": "root"}
-    subprocess.run([shell, str(script), "start"], env=environment, check=True,
+    subprocess.run([shell, str(script), action], env=environment, check=True,
                    capture_output=True)
     return _words(tmp_path / "start-stop-daemon.words"), _words(tmp_path / "chown.words")
 
@@ -69,6 +72,44 @@ def test_a_link_planted_as_the_log_is_replaced_never_followed(tmp_path: Path) ->
     _start(tmp_path, {"name": "helper", "command": "/bin/helper", "runas": "klipper"})
     assert not log.is_symlink()
     assert root_file.read_text() == "untouched"
+
+
+def _pidfile_linked_to(tmp_path: Path, target: Path) -> Path:
+    (tmp_path / "run").mkdir()
+    pidfile = tmp_path / "run" / "helper.pid"
+    pidfile.symlink_to(target)
+    return pidfile
+
+
+@pytest.mark.parametrize("shell", _SHELLS)
+def test_a_link_planted_as_the_pidfile_is_removed_never_followed(tmp_path: Path,
+                                                                 shell: str) -> None:
+    root_file = tmp_path / "root-owned-file"
+    root_file.write_text("untouched")
+    pidfile = _pidfile_linked_to(tmp_path, root_file)
+    _start(tmp_path, {"name": "helper", "command": "/bin/helper"}, shell)
+    assert not pidfile.is_symlink()
+    assert root_file.read_text() == "untouched"
+
+
+@pytest.mark.parametrize("shell", _SHELLS)
+def test_a_linked_pidfile_naming_a_live_process_never_stops_the_start(tmp_path: Path,
+                                                                     shell: str) -> None:
+    live_process = tmp_path / "live-process.pid"
+    live_process.write_text(str(os.getpid()))
+    _pidfile_linked_to(tmp_path, live_process)
+    daemon_words, _ = _start(tmp_path, {"name": "helper", "command": "/bin/helper"}, shell)
+    assert "-S" in daemon_words
+
+
+@pytest.mark.parametrize("shell", _SHELLS)
+def test_a_stop_never_reads_the_process_to_kill_through_a_link(tmp_path: Path,
+                                                              shell: str) -> None:
+    live_process = tmp_path / "live-process.pid"
+    live_process.write_text(str(os.getpid()))
+    _pidfile_linked_to(tmp_path, live_process)
+    _start(tmp_path, {"name": "helper", "command": "/bin/helper"}, shell, action="stop")
+    assert not (tmp_path / "start-stop-daemon.words.linked").exists()
 
 
 def test_a_root_service_starts_as_root_with_no_user_switch(tmp_path: Path) -> None:

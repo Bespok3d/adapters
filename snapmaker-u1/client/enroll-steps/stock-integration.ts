@@ -5,13 +5,12 @@ import type { AdapterPrinter, AdapterSdk, AdapterStepContext } from '@bespok3d/c
 import { BESPOK3D, DAEMON_BASE, PRINTER_DATA } from '../paths'
 import { patchNginx, patchS90lmd } from '../stock-patches'
 import { writeBespok3dIncludes } from '../klipper-includes'
+import { BOOT_DISPATCHER, INSTALLED_DISPATCHER, healTreeCommand, klipperLogFolderCommand } from './tree-ownership'
 
 // Where bespok3d meets the stock Snapmaker system: its boot sequence, its web server and its Klipper
 // and Moonraker configs. Every edit here is minimal and additive, so a printer keeps working exactly
 // as it did before, and every one is idempotent, so a re-enroll never doubles it up.
 
-const BOOT_DISPATCHER = 'S99bespok3d'
-const INSTALLED_DISPATCHER = `/etc/init.d/${BOOT_DISPATCHER}`
 // The daemon step leaves the dispatcher beside the daemon it installs, and a daemon the app keeps
 // because it is newer has its own copy there.
 const DAEMON_DISPATCHER = `${DAEMON_BASE}/${BOOT_DISPATCHER}`
@@ -26,10 +25,12 @@ async function writePackagedDispatcher(sdk: AdapterSdk): Promise<void> {
 
 // The printer boots with the dispatcher of the daemon it runs. The package's copy is written only when
 // the daemon there was installed before the dispatcher travelled with it.
-export async function stepDeployS99(sdk: AdapterSdk): Promise<void> {
+export async function stepDeployS99(sdk: AdapterSdk, ctx: AdapterStepContext): Promise<void> {
   if (await daemonCarriesDispatcher(sdk.printer)) await sdk.printer.exec(`cp ${DAEMON_DISPATCHER} ${INSTALLED_DISPATCHER}`)
   else await writePackagedDispatcher(sdk)
   await sdk.printer.exec(`chmod 755 ${INSTALLED_DISPATCHER}`)
+  await sdk.printer.exec(healTreeCommand())
+  await sdk.printer.exec(klipperLogFolderCommand(ctx.runtimeUser))
 }
 
 export async function stepPatchS90lmd(sdk: AdapterSdk): Promise<void> {

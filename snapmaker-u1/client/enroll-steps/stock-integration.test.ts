@@ -31,7 +31,7 @@ describe('stepDeployS99', () => {
   it('installs the dispatcher the daemon on the printer brought, not the one in the app', async () => {
     var printer = fakePrinter({ [`${DAEMON_BASE}/S99bespok3d`]: 'the newer daemon dispatcher' })
 
-    await stepDeployS99(printer.sdk)
+    await stepDeployS99(printer.sdk, stepContext())
 
     expect(printer.files.get(INSTALLED_DISPATCHER)?.toString()).toBe('the newer daemon dispatcher')
     expect(printer.commands).toContain(`chmod 755 ${INSTALLED_DISPATCHER}`)
@@ -40,7 +40,7 @@ describe('stepDeployS99', () => {
   it('installs the packaged dispatcher when the daemon on the printer carries none', async () => {
     var printer = fakePrinter()
 
-    await stepDeployS99(printer.sdk)
+    await stepDeployS99(printer.sdk, stepContext())
 
     expect(printer.files.get(INSTALLED_DISPATCHER)?.toString()).toBe(packagedContent(DAEMON_PACKAGE, 'S99bespok3d'))
     expect(printer.commands).toContain(`chmod 755 ${INSTALLED_DISPATCHER}`)

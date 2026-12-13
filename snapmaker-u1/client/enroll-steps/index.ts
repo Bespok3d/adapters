@@ -55,8 +55,8 @@ export const ENROLL_STEPS: AdapterClientStep[] = [
     id: 'create-workspace',
     label: 'Creating the bespok3d workspace',
     detail:
-      'Creates /userdata/bespok3d/ directory tree (bin, etc/init.d, nginx/locations, plugins, run, var/…). Sets sticky bit on run/ for PID files and chowns everything to the runtime user.',
-    run: (sdk, ctx) => stepCreateWorkspace(sdk, ctx),
+      'Creates /userdata/bespok3d/ directory tree (bin, etc/init.d, nginx/locations, plugins, run, var/…). Any part of the tree an older enrollment gave to the runtime user goes back to root first. The tree stays owned by root, since root runs its scripts and writes its PID files.',
+    run: (sdk) => stepCreateWorkspace(sdk),
   },
   {
     id: 'patch-s90lmd',
@@ -97,8 +97,8 @@ export const ENROLL_STEPS: AdapterClientStep[] = [
     id: 'deploy-s99',
     label: 'Installing the startup manager',
     detail:
-      'Writes /etc/init.d/S99bespok3d: the bespok3d init.d dispatcher, copied from the daemon now in place. At boot it iterates /userdata/bespok3d/etc/init.d/autostart/ and starts each plugin in order.',
-    run: (sdk) => stepDeployS99(sdk),
+      'Writes /etc/init.d/S99bespok3d: the bespok3d init.d dispatcher, copied from the daemon now in place. At boot it hands back to root any part of the tree an older enrollment gave to the runtime user, then iterates /userdata/bespok3d/etc/init.d/autostart/ and starts each plugin in order. The same hand-back runs once right away, since a recovery after a firmware update starts the daemon without a reboot; then var/logs, where the Klipper extras write, is made for the runtime user.',
+    run: (sdk, ctx) => stepDeployS99(sdk, ctx),
   },
   {
     id: 'generate-daemon-cert',

@@ -34,12 +34,12 @@ export const ENV_VARS = [
   {
     name: 'BESPOK3D_LOG',
     value: `${BESPOK3D}/var/log`,
-    description: 'Log directory: survives reboots and OTA updates',
+    description: 'Service log directory, owned by root: survives reboots and OTA updates; a service that runs as another user is handed its own log file there',
   },
   {
     name: 'BESPOK3D_RUN',
     value: `${BESPOK3D}/run`,
-    description: 'PID files directory (sticky bit set): cleaned of stale PIDs on each boot',
+    description: 'PID files directory, owned by root: cleaned of stale PIDs and links on each boot',
   },
   {
     name: 'BESPOK3D_LIB',

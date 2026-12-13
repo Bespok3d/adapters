@@ -15,6 +15,12 @@ Klipper runs as. The U1 tells the daemon which of these users it has, and starts
 user, with that user's home folder as its home. Plugins that ask for nothing still run as root, as
 before.
 
+The Bespok3d folder on the printer now belongs to root, as the system folders do. Before, setting
+Bespok3d up gave the whole folder to the user Klipper runs as, so anything running as that user could
+change what root starts. Printers set up earlier are fixed at every start and when Bespok3d is set up
+again after a firmware update, once the printer runs a Bespok3d daemon that brings this fix. The log
+folder Bespok3d's Klipper add-ons write to stays with Klipper.
+
 This version also brings everything listed under 0.3.0, which was never released on its own.
 
 The check that a release tag carries the same version as the adapter is now tested in this repo,

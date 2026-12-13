@@ -15,7 +15,7 @@ import { stepDeployS99, stepKlipperIncludes, stepPatchNginx, stepPatchS90lmd, st
 import { stepCreateWorkspace } from './enroll-steps/workspace'
 import { stepFixWifiPersistence, stepRebootAndReconnect, stepUnlockOverlay } from './enroll-steps/write-layer'
 import { uploadAdapterJinni } from './jinni-deploy'
-import { BESPOK3D, DAEMON_BASE } from './paths'
+import { BESPOK3D, DAEMON_BASE, SYSTEM_VERSION_FILE } from './paths'
 import { printStateCommand } from './print-state'
 import { fakePrinter, forgetSentSoFar } from './testing/fake-printer'
 import type { PrinterCall } from './testing/fake-printer'
@@ -49,6 +49,38 @@ function printStateAskedOnPrinter(calls077: PrinterCall[]): PrinterCall[] {
 // 0.7.7 sent `hostname` to remember the printer and polled for it after the reboot; the app now waits.
 function rebootWaitedForByApp(calls077: PrinterCall[]): PrinterCall[] {
   return [...calls077.filter((call) => call.target !== 'hostname'), { kind: 'waitBack', target: '' }]
+}
+
+// 0.7.7 handed the whole tree to the Klipper user, so it could swap what root runs or point a pidfile
+// at a system file; root now keeps the tree, and every folder of it stays readable by all. A link the
+// old owner left at the version file is dropped, and a link in the tree is never followed.
+const WORKSPACE_FOLDERS = [
+  '', '/bin', '/sbin', '/etc', '/etc/daemon', '/etc/init.d', '/etc/init.d/autostart', '/etc/nginx',
+  '/etc/nginx/locations', '/home', '/root', '/run', '/usr', '/usr/local', '/usr/local/plugins', '/var',
+  '/var/db', '/var/lib', '/var/log',
+]
+
+function treeKeptByRoot(command077: string): string {
+  const folders = WORKSPACE_FOLDERS.map((folder) => `${BESPOK3D}${folder}`).join(' ')
+  const keptReadable = `for folder in ${folders}; do [ -L "$folder" ] || chmod 755 "$folder"; done`
+  const linkDropped = `([ ! -L ${SYSTEM_VERSION_FILE} ] || rm -f ${SYSTEM_VERSION_FILE}) &&\n    ([ -f ${SYSTEM_VERSION_FILE} ] ||`
+
+  return command077
+    .replace(`([ -f ${SYSTEM_VERSION_FILE} ] ||`, linkDropped)
+    .replace(/chmod \+t[\s\S]*$/, keptReadable)
+}
+
+function workspaceKeptByRoot(calls077: PrinterCall[]): PrinterCall[] {
+  return calls077.map((call) => ({ ...call, target: treeKeptByRoot(call.target) }))
+}
+
+// A tree 0.7.7 gave away goes back to root as soon as the dispatcher that can do it is in place; then
+// the one folder the Klipper extras write to is made for the Klipper user.
+function treeHandedBackToRoot(calls077: PrinterCall[]): PrinterCall[] {
+  const healTree = "if grep -q 'heal)' /etc/init.d/S99bespok3d; then /etc/init.d/S99bespok3d heal; fi"
+  const klipperLogFolder = `mkdir -p ${BESPOK3D}/var/logs && chown -h lava:lava ${BESPOK3D}/var/logs`
+
+  return [...calls077, { kind: 'exec', target: healTree }, { kind: 'exec', target: klipperLogFolder }]
 }
 
 async function deployDaemon(sdk: AdapterSdk): Promise<void> {
@@ -91,11 +123,11 @@ const SCENARIOS: Scenario[] = [
   { name: 'preflight', run: stepPreflight, deliberateChange: printStateAskedOnPrinter },
   { name: 'write-layer', run: writeLayerThenReboot, deliberateChange: rebootWaitedForByApp },
   { name: 'write-layer-already-active', startingFiles: { '/oem/.debug': '' }, run: activeWriteLayerKept },
-  { name: 'workspace', run: withContext(stepCreateWorkspace) },
+  { name: 'workspace', run: stepCreateWorkspace, deliberateChange: workspaceKeptByRoot },
   { name: 'stock-integration', startingFiles: STOCK_FILES, run: stockIntegration },
   { name: 'stock-integration-patched', startingFiles: STOCK_FILES, setup: bootAndWebPatches, run: bootAndWebPatches },
-  { name: 'deploy-s99-from-package', run: stepDeployS99 },
-  { name: 'deploy-s99-from-daemon', startingFiles: { [`${DAEMON_BASE}/S99bespok3d`]: 'dispatcher' }, run: stepDeployS99 },
+  { name: 'deploy-s99-from-package', run: withContext(stepDeployS99), deliberateChange: treeHandedBackToRoot },
+  { name: 'deploy-s99-from-daemon', startingFiles: { [`${DAEMON_BASE}/S99bespok3d`]: 'dispatcher' }, run: withContext(stepDeployS99), deliberateChange: treeHandedBackToRoot },
   { name: 'deploy-daemon-full', run: deployDaemon },
   { name: 'deploy-daemon-changed-only', setup: deployDaemon, run: withContext(stepDeployDaemon, { sendChangedFilesOnly: true }) },
   { name: 'refresh-daemon-venv', setup: deployDaemon, run: stepRefreshDaemonVenv },
