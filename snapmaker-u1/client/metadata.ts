@@ -31,6 +31,11 @@ const ADAPTER_FACTS = {
   description:
     'Stock firmware adapter for the Snapmaker U1. Connects via SSH as root and installs bespok3d on top of the OEM system without modifying firmware.',
   icon: SNAPMAKER_U1_ICON,
+  // A stock U1 makes new SSH keys after every boot, one per key type, the first time a connection asks
+  // for that type. Setup makes it keep its write layer, where the key already shown at the first
+  // connection lives, so that key stays until something drops the write layer again: a firmware
+  // update, a factory reset or a removal of Bespok3d.
+  ssh_host_key_check: 'pin-at-enrollment',
   // A U1 is back and answering about three quarters of a minute after it is told to restart.
   restart_seconds: 42,
   defaults: { ssh_user: 'root', ssh_port: 22, ssh_password_hint: 'snapmaker', runtime_user: 'lava' },

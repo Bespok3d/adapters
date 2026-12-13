@@ -10,6 +10,11 @@ printer half.
 Setting Bespok3d up again from the computer that first set it up no longer turns that computer from
 the printer's admin into a plain user.
 
+The app now makes sure it is still talking to your U1 before it sends a password. It keeps the SSH
+key the printer shows while Bespok3d is set up, and refuses a later connection that shows another
+key. A firmware update or a factory reset gives the printer a new key: run Recover and the app keeps
+the new one. Setting up and Recover work as before.
+
 A plugin can now ask for its service to run as a less powerful user than root, for example the user
 Klipper runs as. The U1 tells the daemon which of these users it has, and starts the service as that
 user, with that user's home folder as its home. Plugins that ask for nothing still run as root, as
