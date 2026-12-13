@@ -10,7 +10,7 @@ import { describe, it } from 'node:test'
 
 const WORKFLOW_DIR = join(dirname(dirname(fileURLToPath(import.meta.url))), '.github', 'workflows')
 const CURRENT_NODE = '26'
-const SETUP_NODE_STEP = /uses: (actions\/setup-node@\S+)\s+with:\s+node-version: '([^']*)'/g
+const SETUP_NODE_STEP = /uses: (actions\/setup-node@\S+)(?: #[^\n]*)?\s+with:\s+node-version: '([^']*)'/g
 
 function setupNodeSteps(workflowFile) {
   const workflowText = readFileSync(join(WORKFLOW_DIR, workflowFile), 'utf8')
