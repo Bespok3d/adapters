@@ -61,8 +61,10 @@ Both halves ship together, as one signed adapter package, and reach users withou
   number disagrees with the manifest, runs the shared checks, stages the package, and hands it to the
   org's build action, which packs it, stamps the publisher, and signs it. The package holds your
   client, bundled for the app's sandbox, and your jinni, laid out as it sits on the printer. When the
-  release is published, CI registers it in the official Bespok3d list the app reads, and a live
-  release appears there once it is promoted.
+  release is published, CI registers it in the official Bespok3d lists. A version without `-pre`
+  goes to Live. A version ending in `-pre` goes to Staging, for an adapter that needs something Live
+  does not support yet. It reaches Live when the Staging release goes live, as a release with a plain
+  version.
 - **Why it is there.** The app verifies the signature, and every file in the package, before it runs
   a line of it, on every load. That is what makes it safe to run an adapter written by someone the
   user has never met, and it is why signing is done by the build rather than on anyone's laptop.
@@ -101,7 +103,7 @@ it packs each adapter:
 - The jinni tests sit in `<your-printer>/jinni/tests`.
 
 To release, the maintainer pushes the tag `<your-printer>-v<version>`, with the version copied exactly
-from the manifest, `-pre` included, for example `my-printer-v0.1.0-pre`. The check reads the adapter
+from the manifest, `-pre` included, for example `my-printer-v0.1.0-pre`. `-pre` means Staging. The check reads the adapter
 from the tag, everything before the last `-v` and a digit, so a folder named `my-printer-v2` still works.
 It refuses the tag when that folder has no manifest, when the manifest names another adapter, or when
 the version disagrees with the manifest. Run by hand from the Actions tab, the same workflow takes the
