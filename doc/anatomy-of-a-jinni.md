@@ -163,8 +163,17 @@ install a plugin whose class your printer does not advertise, and `service_user`
 when the service script is written, so a service never silently runs as root.
 
 Every Klipper printer maps `klipper` and `default` to the user Klipper runs as (`RUNTIME_USER` in
-your paths). Add the other classes only once you know the user exists on your firmware. The Snapmaker
-U1 maps:
+your paths). Add the other classes only once you know the user exists on your firmware.
+
+Only `root`, `klipper` and `default` may end up as root, the last two because they follow whoever
+runs Klipper. Every other class promises a user with less power, and the store tells people whether
+a plugin runs as root from the class alone. Map each of them to a plain user name or number: letters,
+digits, `_` and `-`, with no spaces and no `user:group`. If you map one to root, by name, as `0` or
+by another name for the same user, or to anything that is not a plain user, the base jinni refuses
+it: the class gets no `runas:<class>` flag, and `service_user` raises instead of writing the service
+script.
+
+The Snapmaker U1 maps:
 
 | Class | User |
 | --- | --- |

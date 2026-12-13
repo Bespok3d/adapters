@@ -15,6 +15,11 @@ Klipper runs as. The U1 tells the daemon which of these users it has, and starts
 user, with that user's home folder as its home. Plugins that ask for nothing still run as root, as
 before.
 
+A plugin that asks for the web, service or nobody kind of user can no longer end up running as
+root. If a printer's adapter pairs one of them with root, that printer says it cannot run the
+plugin's service, and the plugin is not installed there. The U1 never did this, so nothing changes
+on it.
+
 The Bespok3d folder on the printer now belongs to root, as the system folders do. Before, setting
 Bespok3d up gave the whole folder to the user Klipper runs as, so anything running as that user could
 change what root starts. Printers set up earlier are fixed at every start and when Bespok3d is set up

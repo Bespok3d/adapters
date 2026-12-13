@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """The runas facet: which real user runs a service declared with a runas class, and the capability
 flags that tell the daemon which classes this jinni maps."""
+import pwd
+from typing import Any
+
 import pytest
 
 from jinni import KLIPPER_PATH_KEYS, KlipperPrinterJinni
@@ -26,6 +29,34 @@ class _SystemdPrinterJinni(SystemdServices, _PrinterJinni):
 class _ServicePrinterJinni(_PrinterJinni):
     def mechanism_flags(self) -> set[str]:
         return {"managed-service"}
+
+
+_LESSER_CLASSES = ["web", "service", "nobody", "unprivileged", "guest"]
+_DEVICE_UIDS = {"root": 0, "admin": 0, "www-data": 33}
+
+
+class _DeviceJinni(_ServicePrinterJinni):
+    def __init__(self, device_users: dict[str, Any]) -> None:
+        self._device_users = device_users
+
+    def runas_users(self) -> dict[str, str]:
+        return {**super().runas_users(), **self._device_users}
+
+
+def _jinni_mapping(runas_class: str, user: object) -> _DeviceJinni:
+    return _DeviceJinni({runas_class: user})
+
+
+def _device_user(user_name: str) -> pwd.struct_passwd:
+    uid = _DEVICE_UIDS[user_name]
+    return pwd.struct_passwd((user_name, "x", uid, uid, "", "/", "/bin/sh"))
+
+
+@pytest.fixture(autouse=True)
+def _the_devices_users(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The jinni asks the device which number a user name has; the answer must not be the gate
+    machine's."""
+    monkeypatch.setattr(pwd, "getpwnam", _device_user)
 
 
 def _service(runas: object = None) -> dict[str, object]:
@@ -78,6 +109,46 @@ def test_a_mapped_class_runs_as_its_user() -> None:
 def test_a_class_the_box_does_not_map_is_refused_never_run_as_root(runas: object) -> None:
     with pytest.raises(ValueError, match="cannot run a service as"):
         _PrinterJinni().service_user(_service(runas))
+
+
+@pytest.mark.parametrize("runas_class", _LESSER_CLASSES)
+@pytest.mark.parametrize("root_user", ["root", "0", "00", "admin"])
+def test_a_lesser_class_mapped_to_root_is_refused_and_not_advertised(
+        runas_class: str, root_user: str) -> None:
+    """The store calls a plugin root-run from its class alone, so a device jinni that puts root
+    behind `web`, under its name, its number or a second name, would run a service as root with
+    nobody told."""
+    jinni = _jinni_mapping(runas_class, root_user)
+    assert f"runas:{runas_class}" not in jinni.capability_flags()
+    with pytest.raises(ValueError, match="less power than root"):
+        jinni.service_user(_service(runas_class))
+
+
+@pytest.mark.parametrize("not_a_plain_user", ["", " root", "root ", "root:root", "0:0",
+                                              "root.root", "www-data:root", 0, None])
+def test_a_lesser_class_mapped_to_anything_but_a_plain_user_is_refused(
+        not_a_plain_user: object) -> None:
+    """An empty user, a padded one or a `user:group` reaches the service script as root on some
+    printers, so only a plain name or number counts as a user with less power."""
+    jinni = _jinni_mapping("web", not_a_plain_user)
+    assert "runas:web" not in jinni.capability_flags()
+    with pytest.raises(ValueError, match="less power than root"):
+        jinni.service_user(_service("web"))
+
+
+@pytest.mark.parametrize("runas_class", ["klipper", "default"])
+def test_the_klipper_classes_may_be_root(runas_class: str) -> None:
+    """They follow whoever runs Klipper, and on some printers that is root."""
+    jinni = _jinni_mapping(runas_class, "root")
+    assert f"runas:{runas_class}" in jinni.capability_flags()
+    assert jinni.service_user(_service(runas_class)) == "root"
+
+
+@pytest.mark.parametrize("lesser_user", ["www-data", "1000", "a-user-the-device-lacks"])
+def test_a_lesser_class_mapped_to_a_lesser_user_is_advertised_and_run(lesser_user: str) -> None:
+    jinni = _jinni_mapping("web", lesser_user)
+    assert "runas:web" in jinni.capability_flags()
+    assert jinni.service_user(_service("web")) == lesser_user
 
 
 def test_a_systemd_unit_runs_a_mapped_class_as_its_user() -> None:
