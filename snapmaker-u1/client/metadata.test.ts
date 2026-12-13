@@ -44,6 +44,10 @@ describe('the adapter manifest metadata', () => {
     expect(plannedIds.filter((stepId) => !SERVED_STEP_IDS.includes(stepId))).toEqual([])
   })
 
+  it('asks the app to keep the SSH key the printer shows at setup and to refuse another one later', () => {
+    expect(ADAPTER_MANIFEST_METADATA.adapter.ssh_host_key_check).toBe('pin-at-enrollment')
+  })
+
   it('survives the trip through JSON the build gives it', () => {
     expect(JSON.parse(JSON.stringify(ADAPTER_MANIFEST_METADATA))).toEqual(ADAPTER_MANIFEST_METADATA)
   })

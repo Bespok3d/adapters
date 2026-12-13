@@ -173,6 +173,7 @@ say so in your pull request rather than working around it.
 | Whether WiFi credentials survive a reboot, and where they are actually stored | On the U1 they live only in the write layer, so unlocking it can lose the printer from the network mid enrollment | an enroll step |
 | Whether stale DHCP state prevents reconnection after a reboot | This turns "reboot and continue" into "the printer never comes back" | an enroll step |
 | How the printer announces itself for discovery, and the MAC it uses | The app finds printers by announcement, never by a remembered address | discovery |
+| Whether the printer shows the same SSH host key after every boot, and from which moment of the setup on | The app can refuse an impostor at the printer's address only if the real printer keeps its key. A stock U1 makes new ones after every boot, and keeps them only once its write layer is kept | `adapter.ssh_host_key_check` |
 | How long the printer takes to come back after a reboot | Your wait has to be longer than the truth, not longer than your patience | `adapter.restart_seconds`, and the `sdk.printer.waitBack()` call |
 
 ## Hardware
