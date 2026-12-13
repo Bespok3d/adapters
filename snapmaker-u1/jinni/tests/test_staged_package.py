@@ -87,7 +87,7 @@ def test_staged_manifest_is_the_source_manifest_plus_the_client_metadata() -> No
     assert {key: manifest[key] for key in SOURCE_MANIFEST} == SOURCE_MANIFEST
     assert manifest["kind"] == "adapter"
     assert isinstance(manifest["sdk_version"], int)
-    assert list(manifest["step_labels"]) == [step["id"] for step in manifest["adapter"]["steps"]]
+    assert "step_labels" not in manifest, "the app shows adapter.steps"
 
 
 def _manifest_the_pull_request_check_judges() -> dict:

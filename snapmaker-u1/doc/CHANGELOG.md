@@ -21,6 +21,9 @@ change what root starts. Printers set up earlier are fixed at every start and wh
 again after a firmware update, once the printer runs a Bespok3d daemon that brings this fix. The log
 folder Bespok3d's Klipper add-ons write to stays with Klipper.
 
+The package no longer carries a second list of its step names. The app shows the names from the
+step list, as it always did, so nothing changes on screen.
+
 This version also brings everything listed under 0.3.0, which was never released on its own.
 
 The check that a release tag carries the same version as the adapter is now tested in this repo,

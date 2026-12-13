@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the app knows about this adapter before it runs any of it: the picker entry, how a discovered
 // printer is matched to it, and the adapter facts the app shows and plans with. The build writes this
-// into the package manifest, so the client's steps and the manifest's step lists come from one place.
+// into the package manifest, so the steps the app shows and plans with are the steps the client serves.
 import { ADAPTER_SDK_VERSION } from '@bespok3d/contract/adapter-sdk'
 import type { AdapterClientStep } from '@bespok3d/contract/adapter-sdk'
 
@@ -24,10 +24,6 @@ function stepIds(steps: readonly AdapterClientStep[]): string[] {
 
 function stepEntry({ id, label, detail }: AdapterClientStep): { id: string; label: string; detail: string } {
   return { id, label, detail }
-}
-
-function stepLabels(steps: readonly AdapterClientStep[]): Record<string, string> {
-  return Object.fromEntries(steps.map((step) => [step.id, step.label]))
 }
 
 const ADAPTER_FACTS = {
@@ -55,6 +51,5 @@ export const ADAPTER_MANIFEST_METADATA = {
   client: CLIENT_BUNDLE,
   picker: { label: 'Snapmaker U1', maker: VENDOR },
   discovery: [{ vendor: 'snapmaker' }, { model: 'snapmaker' }],
-  step_labels: stepLabels(SNAPMAKER_U1_STEPS),
   adapter: ADAPTER_FACTS,
 }

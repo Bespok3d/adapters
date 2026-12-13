@@ -58,7 +58,6 @@ the same steps the client serves.
 | `client` | where the bundled client sits in the package | `files/client.js` |
 | `picker` | the printer's label and maker | the app does not read it yet; the picker shows the `title` from `manifest.json` |
 | `discovery` | the rules that tell the app a printer on the network is yours | how to write them: [publishing-an-adapter.md](publishing-an-adapter.md#discovery) |
-| `step_labels` | each step's label, by id | built from the steps, never typed; the app does not read it yet |
 | `adapter.vendor`, `adapter.description` | what the user reads | say what it supports and what it will not touch |
 | `adapter.icon` | the printer's picture | a `data:` URL, because the app refuses remote images |
 | `adapter.defaults` | SSH user, port, password hint, runtime user | the hint is shown to the user, so it must be the vendor's documented default |
@@ -66,7 +65,7 @@ the same steps the client serves.
 | `adapter.env_vars` | the path variables plugins may use | values come from `paths.json`, never a second copy |
 | `adapter.jinni_package`, `adapter.jinni_version` | the printer half's package name and version | the version is read from `jinni/version.json`, never typed |
 | `adapter.workspace_root`, `adapter.daemon_log` | where Bespok3d lives on the printer, and its daemon log | the workspace comes from `paths.json`; the log path is built from it |
-| `adapter.steps` | each step's id, label and detail | built from the steps, never typed |
+| `adapter.steps` | each step's id, label and detail | built from the steps, never typed; the app shows these labels |
 | `adapter.enroll_steps` | the ordered enrollment recipe, by id | see below |
 | `adapter.lifecycle` | the step ids for switching Bespok3d off, back on, removing it, and rebooting | every id must be a step the client serves, or the check fails |
 
