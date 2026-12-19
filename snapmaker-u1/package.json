@@ -14,7 +14,7 @@
   "devDependencies": {
     "@bespok3d/contract": "0.2.0",
     "@eslint/js": "10.0.1",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "esbuild": "0.28.2",
     "eslint": "10.16.0",
     "eslint-config-prettier": "10.2.0",
